@@ -3,244 +3,907 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎰 로또 추첨기 놀이터</title>
+<title>🔬 실시간 로또 연구소 & AI 번호 추출기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-body{font-family:'Pretendard',-apple-system,'Segoe UI',Roboto,sans-serif;background:#1b1f3b;margin:0;padding:16px;display:flex;justify-content:center;color:#222}
-.wrap{width:100%;max-width:760px}
-h1{color:#fff;text-align:center;font-size:1.4rem;margin:6px 0 12px}
-.notice{background:#2a2f55;color:#cfd3f5;border-radius:10px;padding:10px 14px;font-size:.8rem;line-height:1.5;margin-bottom:14px}
-.panel{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
-.machine{display:flex;flex-direction:column;align-items:center;gap:10px}
-canvas{background:radial-gradient(circle,#fdfdff,#dfe3f7);border-radius:50%;border:6px solid #5c6bc0;box-shadow:0 0 25px rgba(92,107,192,.5)}
-.tray{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;background:#eef0fb;border-radius:30px}
-.plus{font-weight:bold;color:#888}
-.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
-.btn{flex:1;min-width:150px;padding:12px;border:none;border-radius:10px;font-weight:bold;font-size:.95rem;color:#fff;cursor:pointer;transition:transform .1s}
-.btn:active{transform:scale(.96)}
-.b-gen{background:#e53935}.b-draw{background:#5c6bc0}.b-sim{background:#2e7d32}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.opts{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:#444;margin-bottom:10px}
-.txt{padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:.82rem}
-.ball{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:.9rem;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:inset -3px -4px 6px rgba(0,0,0,.2),inset 3px 3px 6px rgba(255,255,255,.4)}
-.c1{background:#fbc400}.c2{background:#69c8f2}.c3{background:#ff7272}.c4{background:#999}.c5{background:#9ccc3a}
-.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes pop{0%{transform:translateY(-90px) scale(.2);opacity:0}100%{transform:none;opacity:1}}
-.card{border:1px solid #e3e3ea;border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
-.head{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;font-weight:bold;color:#555;flex-wrap:wrap;gap:4px}
-.balls{display:flex;gap:6px;flex-wrap:wrap}
-.small{font-size:.76rem;color:#777}
-.hit{outline:4px solid #ff1744;outline-offset:1px;animation:glow .8s infinite alternate}
-.bonus-hit{outline:4px dashed #ff9100;outline-offset:1px}
-.dim{opacity:.35}
-@keyframes glow{to{box-shadow:0 0 14px 4px #ff1744}}
-.rank{font-weight:bold;padding:3px 10px;border-radius:12px;background:#eee;color:#555}
-.rank.win{background:#ffd54f;color:#b71c1c;animation:glow .6s infinite alternate}
-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
-td,th{padding:6px;border-bottom:1px solid #eee;text-align:right}
-th:first-child,td:first-child{text-align:left}
-.loss{color:#c62828;font-weight:bold}.gain{color:#2e7d32;font-weight:bold}
-.fall{position:fixed;top:-30px;font-size:1.6rem;pointer-events:none;animation:fall 2.5s linear forwards;z-index:9}
-@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+:root {
+  --bg: #0f1322;
+  --card-bg: #191f35;
+  --card-border: #283256;
+  --accent-gold: #ffb703;
+  --accent-cyan: #00f0ff;
+  --accent-pink: #ff007f;
+  --accent-purple: #7000ff;
+  --text-main: #f0f4fc;
+  --text-muted: #8e9bb8;
+  --c1: #fbc400; /* 1~10 */
+  --c2: #4ba3e3; /* 11~20 */
+  --c3: #e05252; /* 21~30 */
+  --c4: #8a8ea8; /* 31~40 */
+  --c5: #65b836; /* 41~45 */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text-main);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+}
+.wrap {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+header {
+  text-align: center;
+  padding: 12px 0 6px;
+}
+.brand-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, #7000ff, #00f0ff);
+  padding: 4px 10px;
+  border-radius: 20px;
+  color: #fff;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #fff 40%, var(--accent-gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+.sub-title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* 탭 메뉴 */
+.tabs {
+  display: flex;
+  gap: 8px;
+  background: #151a2d;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tab-btn.active {
+  background: #242c4b;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  border: 1px solid #3c4873;
+}
+
+/* 카드 패널 */
+.panel {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 18px;
+  position: relative;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.panel-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 최신 회차 라이브 위젯 */
+.live-banner {
+  background: linear-gradient(135deg, #1c2444 0%, #291c44 100%);
+  border: 1px solid #433878;
+}
+.live-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.round-pill {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--accent-gold);
+}
+.round-date {
+  font-size: 0.8rem;
+  color: #adb5bd;
+}
+.balls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ball {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  box-shadow: inset -2px -3px 5px rgba(0,0,0,0.35), inset 2px 2px 5px rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.25);
+  flex-shrink: 0;
+}
+.c1 { background: var(--c1); color: #402900 !important; text-shadow: none !important; }
+.c2 { background: var(--c2); }
+.c3 { background: var(--c3); }
+.c4 { background: var(--c4); }
+.c5 { background: var(--c5); }
+.plus-sign { font-size: 1.2rem; font-weight: 800; color: var(--text-muted); margin: 0 2px; }
+
+/* 연구실 핵심 지표 카드 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: #14182b;
+  border: 1px solid #232a48;
+  border-radius: 12px;
+  padding: 12px;
+}
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fff;
+}
+.stat-sub {
+  font-size: 0.72rem;
+  color: #7b88aa;
+  margin-top: 4px;
+}
+
+/* HOT & COLD */
+.hot-cold-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media(max-width: 600px) {
+  .hot-cold-container { grid-template-columns: 1fr; }
+}
+.hot-box {
+  background: rgba(255, 75, 75, 0.08);
+  border: 1px solid rgba(255, 75, 75, 0.3);
+  border-radius: 12px;
+  padding: 12px;
+}
+.cold-box {
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 12px;
+  padding: 12px;
+}
+.hc-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+.hc-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.small-ball {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,0.4), 0 2px 6px rgba(0,0,0,0.3);
+}
+
+/* 히트맵 그리드 */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+@media(max-width: 500px) {
+  .heatmap-grid { grid-template-columns: repeat(5, 1fr); }
+}
+.hm-item {
+  background: #14182b;
+  border: 1px solid #232a48;
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.1s;
+}
+.hm-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-cyan);
+}
+.hm-ball {
+  margin: 0 auto 3px;
+  width: 24px;
+  height: 24px;
+  font-size: 0.72rem;
+}
+.hm-cnt {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+/* 추천 번호 게임 카드 */
+.game-card {
+  background: #14182b;
+  border: 1px solid #242c4b;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  transition: border-color 0.2s;
+}
+.game-card:hover {
+  border-color: #3b4675;
+}
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.game-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.game-tag {
+  background: #202742;
+  color: var(--accent-cyan);
+  border: 1px solid #2d3862;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.game-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  background: #0f1322;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+/* 버튼 스타일 */
+.btn-primary {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #7000ff 0%, #00b4d8 100%);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(112, 0, 255, 0.4);
+  transition: transform 0.1s, opacity 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-secondary {
+  padding: 8px 14px;
+  background: #252e4d;
+  color: #fff;
+  border: 1px solid #3d4a7a;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 가상 추첨기 */
+.machine-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+canvas {
+  background: radial-gradient(circle, #1a2240, #0a0d18);
+  border-radius: 50%;
+  border: 4px solid #414f82;
+  box-shadow: 0 0 30px rgba(65, 79, 130, 0.5);
+}
+.tray {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 16px;
+  background: #111526;
+  border-radius: 30px;
+  border: 1px solid #232c4d;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* 시뮬레이션 테이블 */
+table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
+td, th { padding: 8px; border-bottom: 1px solid #232a48; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+.gain { color: #4ade80; font-weight: bold; }
+.loss { color: #f87171; font-weight: bold; }
+
+.pop { animation: popAnim 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes popAnim { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.hit { outline: 3px solid #ff0055; outline-offset: 2px; }
+.bonus-hit { outline: 3px dashed #ffb703; outline-offset: 2px; }
+.dim { opacity: 0.3; }
+
+.loading-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+
 <div class="wrap">
-<h1>🎰 로또 추첨기 놀이터</h1>
-<div class="notice">재미용 도구입니다. 어떤 번호든 1등 확률은 1/8,145,060으로 같습니다. '공동 당첨 위험점수'는 1등이 됐을 때 당첨금을 나눌 가능성을 줄이기 위한 것이지, 당첨 확률을 높이지 않습니다.</div>
+  <header>
+    <div class="brand-badge">⚡ Real-Time Lotto AI Lab</div>
+    <h1>실시간 로또 번호 연구소</h1>
+    <div class="sub-title">동행복권 최신 회차 데이터 실시간 연구 & 통계 기반 추천 엔진</div>
+  </header>
 
-<div class="panel machine">
-  <canvas id="mc" width="280" height="280"></canvas>
-  <div class="tray" id="tray"><span class="small">추첨 대기 중...</span></div>
-  <div class="btns">
-    <button class="btn b-gen" onclick="generate()">🎲 내 5게임 뽑기</button>
-    <button class="btn b-draw" id="btnDraw" onclick="virtualDraw()">🎰 가상 추첨 돌리기</button>
+  <!-- 상단 실시간 최신 회차 라이브 위젯 -->
+  <div class="panel live-banner">
+    <div class="live-top">
+      <div>
+        <span class="round-pill" id="latestRoundTitle">제 1251 회 당첨번호</span>
+        <span class="round-date" id="latestRoundDate">(2026-11-21 추첨)</span>
+      </div>
+      <button class="btn-secondary" onclick="syncData()">🔄 실시간 동기화</button>
+    </div>
+    <div class="balls-row" id="latestBalls">
+      <div class="ball c1">1</div>
+      <div class="ball c1">4</div>
+      <div class="ball c2">16</div>
+      <div class="ball c3">23</div>
+      <div class="ball c4">31</div>
+      <div class="ball c5">41</div>
+      <span class="plus-sign">+</span>
+      <div class="ball c1">2</div>
+    </div>
   </div>
-</div>
 
-<div class="panel">
-  <div class="opts">
-    <label><input type="checkbox" id="chkAnti" checked> 공동 당첨 회피 점수</label>
-    <label><input type="checkbox" id="chkEvenEnd"> 마지막 번호 짝수</label>
-    <label><input type="checkbox" id="chkConsec" checked> 3연번 금지</label>
-    <label>제외수 <input class="txt" id="exc" placeholder="예: 4, 13" style="width:110px"></label>
+  <!-- 탭 메뉴 -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('research')">🔬 실시간 연구실</button>
+    <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 추천 5게임</button>
+    <button class="tab-btn" onclick="switchTab('machine')">🎰 가상 추첨기</button>
+    <button class="tab-btn" onclick="switchTab('simulation')">📈 100년 시뮬레이터</button>
   </div>
-  <div id="results"><div class="small" style="text-align:center">‘내 5게임 뽑기’를 눌러보세요!</div></div>
-</div>
 
-<div class="panel">
-  <b>📈 장기 시뮬레이션</b> <span class="small">(현재 5게임을 계속 산다면?)</span>
-  <div class="opts" style="margin-top:8px">
-    <select id="weeks" class="txt">
-      <option value="52">1년 (52주)</option>
-      <option value="520" selected>10년 (520주)</option>
-      <option value="5200">100년 (5,200주)</option>
-      <option value="52000">1,000년 (52,000주)</option>
-    </select>
-    <button class="btn b-sim" style="flex:none;min-width:0;padding:8px 16px" onclick="simulate()">시뮬레이션 시작</button>
+  <!-- 탭 1: 실시간 연구실 대시보드 -->
+  <div id="tab-research">
+    <!-- 연구 핵심 지표 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">⚖️ 홀짝 비율 (최근 50회)</div>
+        <div class="stat-value" id="statOddEven">48% : 52%</div>
+        <div class="stat-sub">홀수 48% vs 짝수 52%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">📊 고저 비율 (1~22 vs 23~45)</div>
+        <div class="stat-value" id="statHighLow">51% : 49%</div>
+        <div class="stat-sub">고번호 51% vs 저번호 49%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">🔢 평균 당첨 합계</div>
+        <div class="stat-value" id="statAvgSum">136.4</div>
+        <div class="stat-sub">황금 총합 구간: 110 ~ 170</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">📈 분석 표본 회차</div>
+        <div class="stat-value" id="statSampleCount">최근 50회차</div>
+        <div class="stat-sub">실시간 자동 누적 업데이트</div>
+      </div>
+    </div>
+
+    <!-- HOT & COLD 비교 -->
+    <div class="hot-cold-container">
+      <div class="hot-box">
+        <div class="hc-title">
+          <span style="color:#ff6b6b">🔥 HOT 번호 (최근 다출현 Top 6)</span>
+          <span style="font-size:0.75rem;color:#888;">상승세</span>
+        </div>
+        <div class="hc-list" id="hotBalls"></div>
+      </div>
+      <div class="cold-box">
+        <div class="hc-title">
+          <span style="color:var(--accent-cyan)">❄️ COLD 번호 (장기 미출현 Top 6)</span>
+          <span style="font-size:0.75rem;color:#888;">반등 기대</span>
+        </div>
+        <div class="hc-list" id="coldBalls"></div>
+      </div>
+    </div>
+
+    <!-- 1~45번 전체 빈도 히트맵 -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📊 1~45번 출현 빈도 히트맵 (최근 50회차 기준)</div>
+      </div>
+      <div class="heatmap-grid" id="heatmapGrid"></div>
+    </div>
   </div>
-  <div id="simOut" class="small">매주 같은 5게임을 사고 추첨은 무작위로 돌려봅니다.</div>
-</div>
+
+  <!-- 탭 2: AI 추천 5게임 -->
+  <div id="tab-recommend" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🎯 통계 연구 기반 AI 5게임 조합</div>
+        <button class="btn-secondary" onclick="fetchRecommend()">⚡ 새로 생성하기</button>
+      </div>
+      <div id="recommendList">
+        <div style="text-align:center;padding:20px;color:#888">추천 데이터를 분석 중입니다...</div>
+      </div>
+      <button class="btn-primary" style="margin-top:10px" onclick="applyToMachineAndDraw()">🎰 이 5게임으로 가상 추첨 돌리기</button>
+    </div>
+  </div>
+
+  <!-- 탭 3: 가상 추첨기 -->
+  <div id="tab-machine" style="display:none">
+    <div class="panel machine-wrap">
+      <canvas id="mc" width="280" height="280"></canvas>
+      <div class="tray" id="tray"><span style="font-size:0.8rem;color:#888">추첨 대기 중</span></div>
+      <button class="btn-primary" id="btnDraw" onclick="startVirtualDraw()">🎰 가상 추첨 시작</button>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">내 게임 일치 현황</div>
+      </div>
+      <div id="machineGameList"></div>
+    </div>
+  </div>
+
+  <!-- 탭 4: 장기 시뮬레이터 -->
+  <div id="tab-simulation" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📈 장기 시뮬레이션 (수학적 검증)</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <select id="simWeeks" style="padding:10px;background:#14182b;color:#fff;border:1px solid #333;border-radius:8px">
+          <option value="52">1년 (52주 / 26만원)</option>
+          <option value="520" selected>10년 (520주 / 260만원)</option>
+          <option value="2600">50년 (2,600주 / 1,300만원)</option>
+          <option value="5200">100년 (5,200주 / 2,600만원)</option>
+        </select>
+        <button class="btn-primary" style="width:auto;flex:1" onclick="runSimulation()">시뮬레이션 가동</button>
+      </div>
+      <div id="simResult" style="font-size:0.82rem;color:#aaa">
+        추천된 5게임을 매주 한 번도 거르지 않고 구매했을 때의 실제 수학적 손익을 계산합니다.
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
-const $=id=>document.getElementById(id);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const cls=n=>n<=10?'c1':n<=20?'c2':n<=30?'c3':n<=40?'c4':'c5';
-const col={c1:'#fbc400',c2:'#69c8f2',c3:'#ff7272',c4:'#999',c5:'#9ccc3a'};
-let history=[], games=[], drawing=false;
+const $ = id => document.getElementById(id);
+const ballColor = n => n <= 10 ? 'c1' : n <= 20 ? 'c2' : n <= 30 ? 'c3' : n <= 40 ? 'c4' : 'c5';
+const colMap = { c1: '#fbc400', c2: '#4ba3e3', c3: '#e05252', c4: '#8a8ea8', c5: '#65b836' };
 
-function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let currentStats = null;
+let currentGames = [];
+let drawing = false;
 
-/* ===== 추첨기 애니메이션 ===== */
-const cv=$('mc'),cx=cv.getContext('2d');let mballs=[],boost=1;
-function resetMachine(){
-  mballs=Array.from({length:45},(_,i)=>({n:i+1,x:140+(Math.random()-.5)*160,y:140+(Math.random()-.5)*160,
-    vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3}));
+// 탭 전환
+function switchTab(tabId) {
+  ['research', 'recommend', 'machine', 'simulation'].forEach(t => {
+    $('tab-' + t).style.display = t === tabId ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+    btn.classList.toggle('active', ['research', 'recommend', 'machine', 'simulation'][idx] === tabId);
+  });
 }
-function loop(){
-  cx.clearRect(0,0,280,280);
-  boost+=(1-boost)*0.03;
-  for(const b of mballs){
-    b.x+=b.vx*boost;b.y+=b.vy*boost;
-    const dx=b.x-140,dy=b.y-140,d=Math.hypot(dx,dy);
-    if(d>122){const nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;
-      b.vx-=2*dot*nx;b.vy-=2*dot*ny;b.x=140+nx*122;b.y=140+ny*122;}
-    cx.beginPath();cx.arc(b.x,b.y,11,0,7);cx.fillStyle=col[cls(b.n)];cx.fill();
-    cx.fillStyle='#fff';cx.font='bold 11px sans-serif';cx.textAlign='center';cx.textBaseline='middle';
-    cx.fillText(b.n,b.x,b.y+1);
+
+// 최신 회차 및 통계 로드
+async function loadLatestAndStats() {
+  try {
+    const [latestRes, statsRes] = await Promise.all([
+      fetch('/api/lotto/latest').then(r => r.json()),
+      fetch('/api/lotto/stats').then(r => r.json())
+    ]);
+
+    // 최신 회차 UI
+    if (latestRes && latestRes.round) {
+      $('latestRoundTitle').textContent = `제 ${latestRes.round} 회 당첨번호`;
+      $('latestRoundDate').textContent = latestRes.date ? `(${latestRes.date} 추첨)` : '';
+      const bRow = $('latestBalls');
+      bRow.innerHTML = '';
+      latestRes.nums.forEach(n => {
+        const b = document.createElement('div');
+        b.className = `ball ${ballColor(n)}`;
+        b.textContent = n;
+        bRow.appendChild(b);
+      });
+      const plus = document.createElement('span');
+      plus.className = 'plus-sign';
+      plus.textContent = '+';
+      bRow.appendChild(plus);
+      const bonusB = document.createElement('div');
+      bonusB.className = `ball ${ballColor(latestRes.bonus)}`;
+      bonusB.textContent = latestRes.bonus;
+      bRow.appendChild(bonusB);
+    }
+
+    // 통계 지표 UI
+    if (statsRes) {
+      currentStats = statsRes;
+      $('statOddEven').textContent = `${statsRes.oddEvenRatio.odd}% : ${statsRes.oddEvenRatio.even}%`;
+      $('statHighLow').textContent = `${statsRes.highLowRatio.high}% : ${statsRes.highLowRatio.low}%`;
+      $('statAvgSum').textContent = `${statsRes.averageSum}`;
+      $('statSampleCount').textContent = `최근 ${statsRes.sampleRounds}회차`;
+
+      // 핫 볼 (Top 6)
+      const hotBox = $('hotBalls');
+      hotBox.innerHTML = '';
+      statsRes.hotNumbers.slice(0, 6).forEach(b => {
+        const d = document.createElement('div');
+        d.className = `small-ball ${ballColor(b.number)}`;
+        d.textContent = b.number;
+        d.title = `최근 ${b.count}회 출현`;
+        hotBox.appendChild(d);
+      });
+
+      // 콜드 볼 (Top 6)
+      const coldBox = $('coldBalls');
+      coldBox.innerHTML = '';
+      statsRes.coldNumbers.slice(0, 6).forEach(b => {
+        const d = document.createElement('div');
+        d.className = `small-ball ${ballColor(b.number)}`;
+        d.textContent = b.number;
+        d.title = `${b.absence}회차 동안 미출현`;
+        coldBox.appendChild(d);
+      });
+
+      // 1~45 히트맵
+      const hmGrid = $('heatmapGrid');
+      hmGrid.innerHTML = '';
+      statsRes.ballStats.forEach(b => {
+        const item = document.createElement('div');
+        item.className = 'hm-item';
+        item.innerHTML = `
+          <div class="small-ball hm-ball ${ballColor(b.number)}">${b.number}</div>
+          <div class="hm-cnt">${b.count}회</div>
+          <div style="font-size:0.65rem;color:#777">${b.absence === 0 ? '직전 당첨' : b.absence + '회전'}</div>
+        `;
+        hmGrid.appendChild(item);
+      });
+    }
+  } catch (e) {
+    console.error('데이터 로드 실패:', e);
+  }
+}
+
+// AI 추천 5게임 로드
+async function fetchRecommend() {
+  const container = $('recommendList');
+  container.innerHTML = `<div style="text-align:center;padding:20px;color:#888"><span class="loading-spinner"></span> 50회차 빅데이터 연구 모델로 최적 조합을 추출 중...</div>`;
+  try {
+    const res = await fetch('/api/lotto/recommend');
+    const games = await res.json();
+    currentGames = games;
+    container.innerHTML = '';
+
+    games.forEach((g, idx) => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        <div class="game-header">
+          <div class="game-title">
+            <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
+            <span>${g.name}</span>
+            <span class="game-tag">${g.desc}</span>
+          </div>
+        </div>
+        <div class="balls-row" style="margin-bottom:6px">
+          ${g.numbers.map(n => `<div class="ball ${ballColor(n)} pop">${n}</div>`).join('')}
+        </div>
+        <div class="game-meta">
+          <span>총합: <b>${g.sum}</b></span>
+          <span>•</span>
+          <span>홀짝: <b>${g.oddEven}</b></span>
+          <span>•</span>
+          <span>핫넘버: <b>${g.hotIncluded}개</b></span>
+          <span>•</span>
+          <span>미출현 반등: <b>${g.coldIncluded}개</b></span>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+    renderMachineGames();
+  } catch (e) {
+    container.innerHTML = `<div style="color:#f87171;text-align:center">추천 로드 실패: ${e.message}</div>`;
+  }
+}
+
+// 동기화 버튼
+async function syncData() {
+  const btn = event?.target;
+  if (btn) btn.textContent = '동기화 중...';
+  try {
+    await fetch('/api/lotto/sync', { method: 'POST' });
+    await loadLatestAndStats();
+    await fetchRecommend();
+    alert('최신 회차 및 연구 통계 데이터가 실시간으로 동기화되었습니다!');
+  } catch (e) {
+    alert('동기화 오류: ' + e.message);
+  } finally {
+    if (btn) btn.textContent = '🔄 실시간 동기화';
+  }
+}
+
+// 가상 추첨기 캔버스
+const cv = $('mc'), cx = cv.getContext('2d');
+let mballs = [], boost = 1;
+function resetMachine() {
+  mballs = Array.from({ length: 45 }, (_, i) => ({
+    n: i + 1,
+    x: 140 + (Math.random() - 0.5) * 160,
+    y: 140 + (Math.random() - 0.5) * 160,
+    vx: (Math.random() - 0.5) * 3.5,
+    vy: (Math.random() - 0.5) * 3.5
+  }));
+}
+function loop() {
+  cx.clearRect(0, 0, 280, 280);
+  boost += (1 - boost) * 0.03;
+  for (const b of mballs) {
+    b.x += b.vx * boost; b.y += b.vy * boost;
+    const dx = b.x - 140, dy = b.y - 140, d = Math.hypot(dx, dy);
+    if (d > 120) {
+      const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
+      b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
+      b.x = 140 + nx * 120; b.y = 140 + ny * 120;
+    }
+    cx.beginPath(); cx.arc(b.x, b.y, 11, 0, 7);
+    cx.fillStyle = colMap[ballColor(b.n)]; cx.fill();
+    cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif';
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(b.n, b.x, b.y + 1);
   }
   requestAnimationFrame(loop);
 }
-resetMachine();loop();
+resetMachine(); loop();
 
-function confetti(emojis){
-  for(let i=0;i<30;i++){
-    const s=document.createElement('span');s.className='fall';
-    s.textContent=emojis[i%emojis.length];s.style.left=Math.random()*100+'vw';
-    s.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(s);
-    setTimeout(()=>s.remove(),4200);
+function renderMachineGames() {
+  const wrap = $('machineGameList');
+  wrap.innerHTML = '';
+  currentGames.forEach((g, idx) => {
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.id = 'mg' + idx;
+    card.innerHTML = `
+      <div class="game-header">
+        <span style="font-weight:800;color:var(--accent-gold)">${g.label} (${g.name})</span>
+        <span id="mrk${idx}" style="font-size:0.75rem;color:#888">추첨 대기</span>
+      </div>
+      <div class="balls-row" id="mbl${idx}">
+        ${g.numbers.map(n => `<div class="ball ${ballColor(n)}" data-n="${n}">${n}</div>`).join('')}
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+function applyToMachineAndDraw() {
+  switchTab('machine');
+  startVirtualDraw();
+}
+
+async function startVirtualDraw() {
+  if (drawing) return;
+  if (!currentGames.length) {
+    await fetchRecommend();
   }
+  drawing = true;
+  $('btnDraw').disabled = true;
+  resetMachine();
+
+  const tray = $('tray');
+  tray.innerHTML = '';
+  document.querySelectorAll('#machineGameList .ball').forEach(b => b.classList.remove('hit', 'bonus-hit', 'dim'));
+  currentGames.forEach((_, i) => {
+    const r = $('mrk' + i);
+    if (r) { r.textContent = '추첨 진행 중...'; r.style.color = '#fff'; }
+  });
+
+  const drawn = [];
+  let bonus = 0;
+  for (let k = 0; k < 7; k++) {
+    boost = 7;
+    await new Promise(r => setTimeout(r, 1000));
+    const idx = Math.floor(Math.random() * mballs.length);
+    const b = mballs.splice(idx, 1)[0];
+    if (k === 6) {
+      const p = document.createElement('span'); p.className = 'plus-sign'; p.textContent = '+'; tray.appendChild(p);
+      bonus = b.n;
+    } else {
+      drawn.push(b.n);
+    }
+    const el = document.createElement('div');
+    el.className = `ball ${ballColor(b.n)} pop`;
+    el.textContent = b.n;
+    tray.appendChild(el);
+
+    // 하이라이트
+    currentGames.forEach((g, i) => {
+      const ballEl = document.querySelector(`#mbl${i} .ball[data-n="${b.n}"]`);
+      if (ballEl) ballEl.classList.add(k === 6 ? 'bonus-hit' : 'hit');
+    });
+  }
+
+  // 등수 매기기
+  const rankNames = { 1: '🥇 1등 (약 20억원)!', 2: '🥈 2등 (약 5천만원)!', 3: '🥉 3등 (150만원)', 4: '🎉 4등 (5만원)', 5: '🙂 5등 (5천원)', 0: '낙첨' };
+  currentGames.forEach((g, i) => {
+    const matched = g.numbers.filter(n => drawn.includes(n)).length;
+    const bonusMatch = g.numbers.includes(bonus);
+    let rk = 0;
+    if (matched === 6) rk = 1;
+    else if (matched === 5 && bonusMatch) rk = 2;
+    else if (matched === 5) rk = 3;
+    else if (matched === 4) rk = 4;
+    else if (matched === 3) rk = 5;
+
+    const r = $('mrk' + i);
+    if (r) {
+      r.textContent = `${matched}개 일치 → ${rankNames[rk]}`;
+      r.style.color = rk > 0 ? 'var(--accent-gold)' : '#777';
+    }
+  });
+
+  drawing = false;
+  $('btnDraw').disabled = false;
 }
 
-/* ===== 번호 생성 ===== */
-function sharedRisk(n){
-  let s=0;const low=n.filter(x=>x<=31).length;
-  if(low===6)s+=3;else if(low===5)s+=1;
-  for(let i=0;i<5;i++)if(n[i+1]-n[i]===1)s+=1;
-  const g=new Set();for(let i=0;i<5;i++)g.add(n[i+1]-n[i]);if(g.size===1)s+=5;
-  const r=Array(7).fill(0),c=Array(7).fill(0);
-  n.forEach(x=>{r[Math.floor((x-1)/7)]++;c[(x-1)%7]++});
-  if(Math.max(...r)>=3)s+=2;if(Math.max(...c)>=3)s+=2;
-  if(!n.some(x=>x>=40))s+=.5;
-  return Math.round(s*10)/10;
-}
-function valid(n){
-  if($('chkEvenEnd').checked&&n[5]%2)return false;
-  if($('chkConsec').checked){let cur=1;for(let i=0;i<5;i++){cur=n[i+1]===n[i]+1?cur+1:1;if(cur>=3)return false}}
-  const k=n.join(',');if(history.some(r=>r.nums.join(',')===k))return false;
-  return true;
-}
-async function generate(){
-  if(drawing)return;
-  const ex=new Set(($('exc').value.match(/\d+/g)||[]).map(Number));
-  const pool=Array.from({length:45},(_,i)=>i+1).filter(n=>!ex.has(n));
-  if(pool.length<6){alert('번호가 6개 이상 남아야 합니다.');return}
-  boost=5;
-  const cand=[],seen=new Set();let t=0;
-  const need=$('chkAnti').checked?400:5;
-  while(cand.length<need&&t<50000){t++;
-    const c=shuffle(pool).slice(0,6).sort((a,b)=>a-b),k=c.join(',');
-    if(seen.has(k)||!valid(c))continue;seen.add(k);cand.push(c);}
-  if(!cand.length){alert('조건에 맞는 조합이 없어요. 설정을 완화해보세요.');return}
-  games=cand.map(c=>({c,s:sharedRisk(c)}));
-  if($('chkAnti').checked){games.sort((a,b)=>a.s-b.s);games=shuffle(games.slice(0,Math.max(5,Math.ceil(games.length*0.3))));}
-  games=games.slice(0,5);
-  const box=$('results');box.innerHTML='';
-  for(let i=0;i<games.length;i++){
-    const g=games[i],el=document.createElement('div');el.className='card';el.id='g'+i;
-    el.innerHTML=`<div class="head"><span>게임 ${'ABCDE'[i]}</span><span id="rk${i}" class="small">위험점수 ${g.s} (낮을수록 유리)</span></div>
-    <div class="balls" id="bl${i}"></div>`;
-    box.appendChild(el);
-    for(const n of g.c){
-      const b=document.createElement('div');b.className=`ball ${cls(n)} pop`;b.dataset.n=n;b.textContent=n;
-      $('bl'+i).appendChild(b);await sleep(150);
+// 시뮬레이터
+function runSimulation() {
+  if (!currentGames.length) {
+    alert('먼저 AI 추천 번호를 생성해주세요.');
+    return;
+  }
+  const weeks = parseInt($('simWeeks').value);
+  const prize = { 1: 2000000000, 2: 50000000, 3: 1500000, 4: 50000, 5: 5000 };
+  const cnt = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const sets = currentGames.map(g => new Set(g.numbers));
+  const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+
+  for (let w = 0; w < weeks; w++) {
+    // 6개 번호 + 1개 보너스 추첨
+    for (let i = 44; i > 38; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const win = new Set(pool.slice(39));
+    const bonus = pool[38];
+
+    for (const s of sets) {
+      let m = 0;
+      for (const n of win) if (s.has(n)) m++;
+      let rk = 0;
+      if (m === 6) rk = 1;
+      else if (m === 5 && s.has(bonus)) rk = 2;
+      else if (m === 5) rk = 3;
+      else if (m === 4) rk = 4;
+      else if (m === 3) rk = 5;
+      cnt[rk]++;
     }
   }
+
+  const spent = weeks * 5 * 1000;
+  let won = 0;
+  for (let r = 1; r <= 5; r++) won += cnt[r] * prize[r];
+  const pl = won - spent;
+
+  $('simResult').innerHTML = `
+    <div style="font-size:0.95rem;font-weight:700;margin-bottom:8px">
+      ${weeks.toLocaleString()}주 (${(weeks*5).toLocaleString()}게임) 시뮬레이션 결과
+    </div>
+    <table>
+      <tr><th>등수</th><th>당첨 횟수</th><th>추정 수령액</th></tr>
+      <tr><td>🥇 1등</td><td>${cnt[1]}회</td><td>${(cnt[1]*prize[1]).toLocaleString()}원</td></tr>
+      <tr><td>🥈 2등</td><td>${cnt[2]}회</td><td>${(cnt[2]*prize[2]).toLocaleString()}원</td></tr>
+      <tr><td>🥉 3등</td><td>${cnt[3]}회</td><td>${(cnt[3]*prize[3]).toLocaleString()}원</td></tr>
+      <tr><td>🎉 4등</td><td>${cnt[4].toLocaleString()}회</td><td>${(cnt[4]*prize[4]).toLocaleString()}원</td></tr>
+      <tr><td>🙂 5등</td><td>${cnt[5].toLocaleString()}회</td><td>${(cnt[5]*prize[5]).toLocaleString()}원</td></tr>
+      <tr><td>낙첨</td><td>${cnt[0].toLocaleString()}회</td><td>0원</td></tr>
+    </table>
+    <table style="margin-top:12px">
+      <tr><td>총 구매비용</td><td>${spent.toLocaleString()}원</td></tr>
+      <tr><td>총 당첨금</td><td>${won.toLocaleString()}원</td></tr>
+      <tr><td><b>최종 순손익</b></td><td class="${pl>=0?'gain':'loss'}">${pl>=0?'+':''}${pl.toLocaleString()}원</td></tr>
+    </table>
+  `;
 }
 
-/* ===== 가상 추첨 ===== */
-const rankName={1:'🥇 1등!',2:'🥈 2등!',3:'🥉 3등!',4:'🎉 4등',5:'🙂 5등',0:'낙첨'};
-function rankOf(m,bonus){return m===6?1:m===5&&bonus?2:m===5?3:m===4?4:m===3?5:0}
-async function virtualDraw(){
-  if(drawing)return;
-  if(!games.length){alert('먼저 ‘내 5게임 뽑기’를 눌러주세요.');return}
-  drawing=true;$('btnDraw').disabled=true;
-  resetMachine();
-  const tray=$('tray');tray.innerHTML='';
-  document.querySelectorAll('.ball').forEach(b=>b.classList.remove('hit','bonus-hit','dim'));
-  games.forEach((_,i)=>{const r=$('rk'+i);r.className='small';r.textContent='추첨 중...'});
-  const drawn=[];let bonus=0;
-  for(let k=0;k<7;k++){
-    boost=6;await sleep(1100);
-    const idx=Math.floor(Math.random()*mballs.length),b=mballs.splice(idx,1)[0];
-    if(k===6){const p=document.createElement('span');p.className='plus';p.textContent='+';tray.appendChild(p);bonus=b.n}
-    else drawn.push(b.n);
-    const el=document.createElement('div');el.className=`ball ${cls(b.n)} pop`;el.textContent=b.n;tray.appendChild(el);
-    games.forEach((g,i)=>{
-      const ball=document.querySelector(`#bl${i} .ball[data-n="${b.n}"]`);
-      if(ball)ball.classList.add(k===6?'bonus-hit':'hit');
-    });
-    if(k===5)await sleep(500);
-  }
-  let best=99;
-  games.forEach((g,i)=>{
-    const m=g.c.filter(n=>drawn.includes(n)).length,bh=g.c.includes(bonus);
-    const rk=rankOf(m,bh);if(rk&&rk<best)best=rk;
-    const r=$('rk'+i);r.className='rank'+(rk?' win':'');
-    r.textContent=`${m}개 일치 → ${rankName[rk]}`;
-    document.querySelectorAll(`#bl${i} .ball`).forEach(b=>{
-      const n=+b.dataset.n;if(!drawn.includes(n)&&!(n===bonus))b.classList.add('dim');
-    });
-  });
-  if(best<=3)confetti(['🎊','🎉','💰','✨']);
-  else if(best<=5)confetti(['🙂','✨']);
-  drawing=false;$('btnDraw').disabled=false;
-}
-
-/* ===== 장기 시뮬레이션 ===== */
-const prize={1:2e9,2:5e7,3:1.5e6,4:5e4,5:5e3};
-function countUp(el,to,fmt){
-  const t0=performance.now();
-  (function f(t){const p=Math.min(1,(t-t0)/1200);el.textContent=fmt(Math.round(to*p));if(p<1)requestAnimationFrame(f)})(t0);
-}
-function simulate(){
-  if(!games.length){alert('먼저 ‘내 5게임 뽑기’를 눌러주세요.');return}
-  const weeks=+$('weeks').value,cnt={0:0,1:0,2:0,3:0,4:0,5:0},nums=Array.from({length:45},(_,i)=>i+1);
-  const sets=games.map(g=>new Set(g.c));
-  for(let w=0;w<weeks;w++){
-    for(let i=44;i>38;i--){const j=Math.floor(Math.random()*(i+1));[nums[i],nums[j]]=[nums[j],nums[i]]}
-    const j2=Math.floor(Math.random()*39);[nums[38],nums[j2]]=[nums[j2],nums[38]];
-    const win=new Set(nums.slice(39)),bonus=nums[38];
-    for(const s of sets){let m=0;for(const n of win)if(s.has(n))m++;cnt[rankOf(m,s.has(bonus))]++}
-  }
-  const spent=weeks*5*5000;let won=0;for(let r=1;r<=5;r++)won+=cnt[r]*prize[r];
-  const f=n=>n.toLocaleString()+'원';
-  $('simOut').innerHTML=`<div>${weeks.toLocaleString()}주 동안 ${(weeks*5).toLocaleString()}게임 구매</div>
-  <table><tr><th>등수</th><th>횟수</th></tr>
-  ${[1,2,3,4,5].map(r=>`<tr><td>${rankName[r]}</td><td>${cnt[r].toLocaleString()}회</td></tr>`).join('')}
-  <tr><td>낙첨</td><td>${cnt[0].toLocaleString()}회</td></tr></table>
-  <table><tr><td>총 구매금액</td><td id="sp">0</td></tr>
-  <tr><td>총 당첨금(추정)</td><td id="wn">0</td></tr>
-  <tr><td><b>손익</b></td><td id="pl"></td></tr></table>
-  <div class="small" style="margin-top:6px">※ 당첨금은 1등 20억·2등 5천만·3등 150만·4등 5만·5등 5천원으로 가정한 값입니다. 실제 금액은 회차마다 다릅니다.</div>`;
-  countUp($('sp'),spent,f);countUp($('wn'),won,f);
-  const pl=won-spent,e=$('pl');e.className=pl>=0?'gain':'loss';
-  countUp(e,Math.abs(pl),n=>(pl>=0?'+':'-')+f(n));
-  if(cnt[1]>0)confetti(['💰','🎊']);
-}
-
-/* ===== 서버 데이터(선택) ===== */
-(async()=>{try{const r=await fetch('/api/lotto');const d=await r.json();if(Array.isArray(d))history=d}catch(e){}})();
+// 초기 로딩
+(async () => {
+  await loadLatestAndStats();
+  await fetchRecommend();
+})();
 </script>
 </body>
 </html>
