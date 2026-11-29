@@ -1048,6 +1048,7 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('review')">🧐 1252회 심층 복기</button>
     <button class="tab-btn" onclick="switchTab('next')">🔮 1253회 전용 공략집</button>
+    <button class="tab-btn" onclick="switchTab('precision')">📐 수학적 초정밀 연구소</button>
     <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 맞춤 5게임</button>
     <button class="tab-btn" onclick="switchTab('custom')">📌 고정·제외수 조합기</button>
     <button class="tab-btn" onclick="switchTab('receipt')">📱 내 복권 장부 & QR 채점</button>
@@ -1167,6 +1168,95 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         </div>
       </div>
       <div id="nextGamesList"></div>
+    </div>
+  </div>
+
+  <!-- 탭: 수학적 초정밀 연구소 -->
+  <div id="tab-precision" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title" style="color:var(--accent-purple);font-size:1.15rem">
+          📐 수학적 확률 밀도 초정밀 연구소 & 8중 통계 필터 엔진
+        </div>
+        <button class="btn-secondary" onclick="fetchPrecisionData(true)">🔄 정밀 통계 갱신</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px">
+        포아송 슬럼프 주기론(3-2-1 골든 슬롯 공식), 역대 삼총사(Triplet) 3수 동반 텐서, 섀넌 엔트로피(구간 멸 예측) 및 군집 회피(Solo Jackpot) 수학적 필터를 통해 당첨 확률과 독점 기대 상금을 극대화합니다.
+      </p>
+
+      <!-- 4대 핵심 수학 지표 그리드 -->
+      <div class="review-highlight-grid" id="precisionMetricsGrid">
+        <div class="review-hl-card">
+          <div class="review-hl-title">⏳ 3-2-1 골든 슬롯 배분</div>
+          <div class="review-hl-val" style="color:#ff5d8f" id="precSlotVal">2 - 2 - 1 - 1</div>
+          <div class="review-hl-sub">Hot 2~3 / Warm 1~2 / Cold 1~2 / Frozen 0~1 황금 주기 배분</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">🔺 역대 1위 삼총사 앵커</div>
+          <div class="review-hl-val" style="color:#4cc9f0" id="precTopTripletVal">[27, 36, 38]</div>
+          <div class="review-hl-sub">3수가 함께 출현한 역대 최다(3회) 삼각 클러스터 앵커</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">📐 구간 섀넌 엔트로피</div>
+          <div class="review-hl-val" style="color:#ff9f1c" id="precEntropyVal">2.252</div>
+          <div class="review-hl-sub">1252회 올컬러 최대 분산 → 1253회 40번대 멸구간(1.9) 수렴</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">💰 군집 회피(Solo Jackpot)</div>
+          <div class="review-hl-val" style="color:#52b788">80~100점 필터</div>
+          <div class="review-hl-sub">생일/대칭 등 대중 편향 배제로 1등 독점 상금 기대값 극대화</div>
+        </div>
+      </div>
+
+      <!-- 수학 초정밀 5게임 추천 섹션 -->
+      <div class="panel-header" style="margin-top:20px;margin-bottom:10px">
+        <div class="panel-title" style="font-size:1.05rem;color:var(--accent-gold)">
+          🎯 8중 엄격 통계 필터 통과 수학 초정밀 5게임
+        </div>
+        <button class="btn-primary" style="padding:6px 14px;font-size:0.85rem" onclick="fetchMathRecommend()">✨ 수학 5게임 재추천</button>
+      </div>
+      <div id="mathPrecisionGamesList" style="margin-bottom:18px"></div>
+
+      <!-- 삼총사 (Triplet) TOP 6 랭킹 카드 -->
+      <div class="panel-header" style="margin-top:20px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:0.95rem;color:var(--accent-cyan)">
+          🔺 역대 최빈출 삼총사 (Triplet 3수 클러스터) TOP 6
+        </div>
+        <span style="font-size:0.78rem;color:var(--text-muted)">역대 회차에서 3개 숫자가 동시에 당첨된 황금 삼각 조합</span>
+      </div>
+      <div id="tripletCardsGrid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));gap:10px;margin-bottom:20px"></div>
+
+      <!-- 45개 번호 슬럼프 주기 & 탈출 계수 히트맵 -->
+      <div class="panel-header" style="margin-top:16px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:0.95rem;color:var(--accent-pink)">
+          📊 45개 번호 출현 갭 & 슬럼프 탈출 계수 (Slump Ratio) 히트맵
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem" onclick="filterSlumpSlot('all')">전체 45수</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem" onclick="filterSlumpSlot('hot')">🔥 Hot (0~2회)</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem" onclick="filterSlumpSlot('warm')">✨ Warm (3~6회)</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem" onclick="filterSlumpSlot('cold')">❄️ Cold (7~11회)</button>
+          <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem" onclick="filterSlumpSlot('frozen')">🧊 Frozen (12회+)</button>
+        </div>
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px">
+        * <b>슬럼프 탈출 계수(%)</b> = (현재 미출현 회차 / 역사적 평균 주기) × 100%. 100%를 초과할수록 평균 주기 대비 오랫동안 안 나와 당첨 확률 밀도가 급증하는 구간입니다.
+      </p>
+      <div id="slumpTableWrap" style="max-height:360px;overflow-y:auto;border:1.5px solid var(--card-border);border-radius:16px;background:var(--card-bg)">
+        <table style="width:100%;border-collapse:collapse;text-align:center">
+          <thead>
+            <tr>
+              <th style="padding:10px 6px">번호</th>
+              <th style="padding:10px 6px">미출현(Gap)</th>
+              <th style="padding:10px 6px">평균 주기</th>
+              <th style="padding:10px 6px">슬럼프 계수</th>
+              <th style="padding:10px 6px">슬롯 구분</th>
+              <th style="padding:10px 6px">상태 평가</th>
+            </tr>
+          </thead>
+          <tbody id="slumpTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -1577,7 +1667,7 @@ let drawing = false;
 
 // 탭 전환
 function switchTab(tabId) {
-  const tabs = ['review', 'next', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
+  const tabs = ['review', 'next', 'precision', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
   tabs.forEach(t => {
     const el = $('tab-' + t);
     if (el) el.style.display = t === tabId ? 'block' : 'none';
@@ -1587,6 +1677,9 @@ function switchTab(tabId) {
   });
   if (tabId === 'next' && !currentNextData) {
     fetchNextStrategy();
+  }
+  if (tabId === 'precision' && !currentPrecisionData) {
+    fetchPrecisionData();
   }
 }
 
@@ -2493,6 +2586,169 @@ function runSimulation() {
   await loadLatestAndStats();
   await fetchRecommend();
 })();
+
+let currentPrecisionData = null;
+let currentPrecisionGames = [];
+let currentSlumpFilter = 'all';
+
+// 📐 수학적 초정밀 연구소 데이터 로드
+async function fetchPrecisionData(force = false) {
+  if (currentPrecisionData && !force) return;
+
+  const mGrid = $('precisionMetricsGrid');
+  const tripGrid = $('tripletCardsGrid');
+  const tbody = $('slumpTableBody');
+
+  if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="padding:20px;color:var(--text-muted)"><span class="loading-spinner"></span> 45개 번호 수학적 주기 및 슬럼프 데이터 계산 중...</td></tr>';
+
+  try {
+    const res = await fetch('/api/lotto/math-precision');
+    const data = await res.json();
+    currentPrecisionData = data;
+
+    // 1. 핵심 지표 렌더링
+    if ($('precSlotVal') && data.slots) {
+      $('precSlotVal').textContent = `${data.slots.hot.length} / ${data.slots.warm.length} / ${data.slots.cold.length} / ${data.slots.frozen.length}`;
+    }
+    if ($('precTopTripletVal') && data.topTriplets && data.topTriplets.length > 0) {
+      $('precTopTripletVal').textContent = `[${data.topTriplets[0].nums.join(', ')}] (${data.topTriplets[0].count}회)`;
+    }
+    if ($('precEntropyVal')) {
+      $('precEntropyVal').textContent = data.latestEntropy || '2.252';
+    }
+
+    // 2. 삼총사 TOP 6 카드 렌더링
+    if (tripGrid && data.topTriplets) {
+      tripGrid.innerHTML = '';
+      data.topTriplets.slice(0, 6).forEach((trip, idx) => {
+        const card = document.createElement('div');
+        card.className = 'review-hl-card';
+        card.style.textAlign = 'center';
+        card.innerHTML = `
+          <div style="font-size:0.75rem;color:var(--accent-gold);font-family:'Jua',sans-serif;margin-bottom:6px">TOP ${idx + 1} 황금 삼각 클러스터</div>
+          <div class="balls-row" style="justify-content:center;margin-bottom:8px">
+            ${trip.nums.map(n => `<div class="ball ${ballColor(n)}">${n}</div>`).join('')}
+          </div>
+          <div style="font-size:0.9rem;font-family:'Jua',sans-serif;color:var(--text-main)">${trip.count}회 동반 출현 적중</div>
+          <div style="font-size:0.75rem;color:var(--text-muted)">동시 출현 결합 친화도 최우수</div>
+        `;
+        tripGrid.appendChild(card);
+      });
+    }
+
+    // 3. 슬럼프 테이블 렌더링
+    renderSlumpTable();
+
+    // 4. 수학적 5게임 자동 추천 로드
+    await fetchMathRecommend();
+
+  } catch (e) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;color:#f87171">데이터 로드 실패: ${e.message}</td></tr>`;
+  }
+}
+
+// 45개 번호 슬럼프 히트맵 테이블 렌더링
+function renderSlumpTable() {
+  if (!currentPrecisionData || !currentPrecisionData.numberStats) return;
+  const tbody = $('slumpTableBody');
+  if (!tbody) return;
+
+  const stats = currentPrecisionData.numberStats;
+  let filtered = stats;
+  if (currentSlumpFilter !== 'all') {
+    filtered = stats.filter(s => s.slotType === currentSlumpFilter);
+  }
+
+  tbody.innerHTML = '';
+  filtered.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--card-border)';
+    
+    let slotBadge = '';
+    if (s.slotType === 'hot') slotBadge = '<span class="badge" style="background:#ff5d8f;color:#fff;font-size:0.72rem;padding:3px 8px;border-radius:8px">🔥 Hot (0~2)</span>';
+    else if (s.slotType === 'warm') slotBadge = '<span class="badge" style="background:#4cc9f0;color:#fff;font-size:0.72rem;padding:3px 8px;border-radius:8px">✨ Warm (3~6)</span>';
+    else if (s.slotType === 'cold') slotBadge = '<span class="badge" style="background:#ff9f1c;color:#fff;font-size:0.72rem;padding:3px 8px;border-radius:8px">❄️ Cold (7~11)</span>';
+    else slotBadge = '<span class="badge" style="background:#a06cd5;color:#fff;font-size:0.72rem;padding:3px 8px;border-radius:8px">🧊 Frozen (12+)</span>';
+
+    let evaluation = '';
+    if (s.slumpRatio >= 150) evaluation = '<b style="color:#e11d48">⚡ 탈출 임계치 도달 (강력 추천)</b>';
+    else if (s.slumpRatio >= 100) evaluation = '<span style="color:#ea580c">⚠️ 주기 도달 (출현 유력)</span>';
+    else if (s.gap === 0) evaluation = '<span style="color:#0284c7">🔄 직전 이월 후보</span>';
+    else if (s.gap <= 2) evaluation = '<span style="color:#16a34a">🔥 최근 핫 넘버</span>';
+    else evaluation = '<span style="color:var(--text-muted)">정상 주기 순환</span>';
+
+    tr.innerHTML = `
+      <td style="padding:8px 6px">
+        <div class="small-ball ${ballColor(s.num)}" style="margin:0 auto">${s.num}</div>
+      </td>
+      <td style="padding:8px 6px;font-weight:700">${s.gap === 0 ? '직전(0)' : s.gap + '회 전'}</td>
+      <td style="padding:8px 6px;color:var(--text-muted)">${s.avgCycle}회</td>
+      <td style="padding:8px 6px">
+        <b style="color:${s.slumpRatio >= 100 ? '#ff5d8f' : 'var(--text-main)'}">${s.slumpRatio}%</b>
+      </td>
+      <td style="padding:8px 6px">${slotBadge}</td>
+      <td style="padding:8px 6px;font-size:0.8rem">${evaluation}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// 슬롯 필터링
+function filterSlumpSlot(slot) {
+  currentSlumpFilter = slot;
+  renderSlumpTable();
+}
+
+// 8중 필터 수학적 초정밀 5게임 추천 로드
+async function fetchMathRecommend() {
+  const container = $('mathPrecisionGamesList');
+  if (container) container.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text-muted)"><span class="loading-spinner"></span> 8중 수학적 통계 필터(AC 8+, 3-2-1 골든 슬롯, 삼총사 앵커, 군집 회피) 연산 중...</div>';
+
+  try {
+    const res = await fetch('/api/lotto/math-recommend');
+    const games = await res.json();
+    currentPrecisionGames = games;
+
+    if (container) {
+      container.innerHTML = '';
+      games.forEach(g => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.innerHTML = `
+          <div class="game-header">
+            <div class="game-title">
+              <span style="color:var(--accent-purple);font-weight:800">${g.tag}</span>
+              <span>${g.strategyName}</span>
+              <span class="game-tag special">${g.description}</span>
+            </div>
+          </div>
+          <div class="balls-row" style="margin-bottom:8px">
+            ${g.numbers.map(n => `<div class="ball ${ballColor(n)} pop">${n}</div>`).join('')}
+          </div>
+          <div class="game-meta">
+            <span>총합: <b>${g.metrics.sum}</b></span>
+            <span>•</span>
+            <span>AC값: <b style="color:#ffb703">${g.metrics.ac}</b></span>
+            <span>•</span>
+            <span>홀짝: <b>${g.metrics.oddEven}</b></span>
+            <span>•</span>
+            <span>고저: <b>${g.metrics.highLow}</b></span>
+            <span>•</span>
+            <span>동끝수: <b style="color:#ff5d8f">${g.metrics.twinDigits}</b></span>
+            <span>•</span>
+            <span>주기배분: <b style="color:#4cc9f0">${g.metrics.slotSplit}</b></span>
+            <span>•</span>
+            <span>독점상금점수: <b style="color:#10b981">${g.metrics.soloScore}점</b></span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+  } catch (e) {
+    if (container) container.innerHTML = `<div style="color:#f87171;text-align:center">수학 추천 생성 실패: ${e.message}</div>`;
+  }
+}
+
 </script>
 </body>
 </html>
