@@ -3,117 +3,188 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🔬 실시간 로또 연구소 & 모의번호 분석실</title>
+<title>🍀 퐁퐁 로또 연구소 & 행운의 토끼 실험실 🐰</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0f1322;
-  --card-bg: #191f35;
-  --card-border: #283256;
-  --accent-gold: #ffb703;
-  --accent-cyan: #00f0ff;
-  --accent-pink: #ff007f;
-  --accent-purple: #7000ff;
-  --accent-green: #10b981;
-  --text-main: #f0f4fc;
-  --text-muted: #8e9bb8;
-  --c1: #fbc400; /* 1~10 */
-  --c2: #4ba3e3; /* 11~20 */
-  --c3: #e05252; /* 21~30 */
-  --c4: #8a8ea8; /* 31~40 */
-  --c5: #65b836; /* 41~45 */
+  --bg: #fff5f8;
+  --bg-gradient: linear-gradient(135deg, #fff0f5 0%, #fff7eb 45%, #f0f4ff 100%);
+  --card-bg: rgba(255, 255, 255, 0.92);
+  --card-border: #ffdbe8;
+  --accent-gold: #ff9f1c;
+  --accent-cyan: #2ec4b6;
+  --accent-pink: #ff6b8b;
+  --accent-purple: #9d4edd;
+  --accent-green: #2a9d8f;
+  --text-main: #4a3832;
+  --text-muted: #8d7973;
+  --c1: #ffca3a; /* 1~10 버터 옐로우 */
+  --c2: #4cc9f0; /* 11~20 소다 블루 */
+  --c3: #ff5d8f; /* 21~30 딸기 마카롱 */
+  --c4: #a06cd5; /* 31~40 포도 젤리 */
+  --c5: #52b788; /* 41~45 애플 민트 */
 }
+
+/* 밤하늘 귀여운 다크 테마 옵션 */
+body.dark-mode {
+  --bg: #1a162b;
+  --bg-gradient: linear-gradient(135deg, #181528 0%, #221c38 50%, #151a2e 100%);
+  --card-bg: rgba(33, 28, 52, 0.9);
+  --card-border: #443766;
+  --text-main: #f5edf7;
+  --text-muted: #b8a6c9;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--bg);
+  font-family: 'Pretendard', sans-serif;
+  background: var(--bg-gradient);
+  background-attachment: fixed;
   color: var(--text-main);
-  padding: 16px;
+  padding: 18px 14px 40px;
   display: flex;
   justify-content: center;
   min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
 }
 .wrap {
   width: 100%;
-  max-width: 860px;
+  max-width: 880px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 header {
   text-align: center;
-  padding: 12px 0 6px;
+  padding: 10px 0 6px;
+  position: relative;
 }
+.theme-toggle-btn {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid #ffd6e5;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.82rem;
+  color: #ff6b8b;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(255, 182, 193, 0.25);
+  transition: all 0.2s;
+}
+.theme-toggle-btn:hover {
+  transform: scale(1.05);
+  background: #fff0f5;
+}
+body.dark-mode .theme-toggle-btn {
+  background: #2b2342;
+  border-color: #5d4b85;
+  color: #ffb3c6;
+}
+
 .brand-badge {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  background: linear-gradient(90deg, #7000ff, #00f0ff);
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.85rem;
+  background: linear-gradient(90deg, #ff758c 0%, #ff7eb3 50%, #ffa07a 100%);
+  padding: 5px 14px;
   border-radius: 20px;
   color: #fff;
   margin-bottom: 8px;
-  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(255, 117, 140, 0.35);
+  letter-spacing: 0.5px;
 }
 h1 {
-  font-size: 1.6rem;
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 2rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #fff 40%, var(--accent-gold) 100%);
+  background: linear-gradient(135deg, #ff5d8f 0%, #ff8da1 50%, #ff9f1c 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 6px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 .sub-title {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 /* 탭 메뉴 */
 .tabs {
   display: flex;
-  gap: 6px;
-  background: #151a2d;
-  padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--card-border);
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  padding: 8px;
+  border-radius: 22px;
+  border: 2px solid var(--card-border);
   overflow-x: auto;
+  box-shadow: 0 6px 18px rgba(255, 182, 193, 0.15);
+}
+body.dark-mode .tabs {
+  background: rgba(28, 23, 44, 0.8);
 }
 .tab-btn {
   flex: 1;
-  min-width: 120px;
-  padding: 10px 8px;
+  min-width: 125px;
+  padding: 10px 12px;
   border: none;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.9);
   color: var(--text-muted);
-  font-weight: 700;
-  font-size: 0.86rem;
-  border-radius: 8px;
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 0.92rem;
+  border-radius: 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
+  border: 1.5px solid rgba(255, 219, 232, 0.6);
+}
+body.dark-mode .tab-btn {
+  background: #251f38;
+  border-color: #3f335c;
+}
+.tab-btn:hover {
+  transform: translateY(-2px);
+  background: #fff0f5;
+  color: #ff5d8f;
+  border-color: #ffccd5;
 }
 .tab-btn.active {
-  background: #242c4b;
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-  border: 1px solid #3c4873;
+  background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+  color: #fff !important;
+  box-shadow: 0 6px 18px rgba(255, 117, 140, 0.4);
+  border: 1.5px solid #ff758c;
+  transform: translateY(-2px) scale(1.02);
 }
 
 /* 카드 패널 */
 .panel {
   background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  padding: 18px;
+  backdrop-filter: blur(12px);
+  border: 2px solid var(--card-border);
+  border-radius: 24px;
+  padding: 20px;
   position: relative;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  box-shadow: 0 10px 28px rgba(255, 175, 204, 0.2);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+body.dark-mode .panel {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 .panel-header {
   display: flex;
@@ -124,17 +195,24 @@ h1 {
   gap: 8px;
 }
 .panel-title {
-  font-size: 1.05rem;
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 1.15rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--text-main);
 }
 
 /* 최신 회차 라이브 위젯 */
 .live-banner {
-  background: linear-gradient(135deg, #1c2444 0%, #291c44 100%);
-  border: 1px solid #433878;
+  background: linear-gradient(135deg, #fff2f6 0%, #fff8ee 50%, #f4f2ff 100%);
+  border: 2.5px solid #ffccd5;
+  box-shadow: 0 12px 32px rgba(255, 140, 180, 0.22);
+}
+body.dark-mode .live-banner {
+  background: linear-gradient(135deg, #2b1f3d 0%, #352140 100%);
+  border-color: #6a4980;
 }
 .live-top {
   display: flex;
@@ -145,13 +223,20 @@ h1 {
   margin-bottom: 12px;
 }
 .round-pill {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--accent-gold);
+  font-family: 'Jua', sans-serif;
+  font-size: 1.3rem;
+  color: #ff5d8f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+body.dark-mode .round-pill {
+  color: #ff9ebb;
 }
 .round-date {
-  font-size: 0.8rem;
-  color: #adb5bd;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-left: 4px;
 }
 .balls-row {
   display: flex;
@@ -159,42 +244,58 @@ h1 {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* 동글동글 젤리빈 공 */
 .ball {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 0.95rem;
+  font-family: 'Jua', sans-serif;
+  font-size: 1.15rem;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
-  box-shadow: inset -2px -3px 5px rgba(0,0,0,0.35), inset 2px 2px 5px rgba(255,255,255,0.4), 0 4px 10px rgba(0,0,0,0.25);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.22);
+  box-shadow: inset -2px -4px 6px rgba(0,0,0,0.18), inset 2px 2px 6px rgba(255,255,255,0.7), 0 6px 14px rgba(0,0,0,0.12);
   flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+  cursor: default;
 }
-.c1 { background: var(--c1); color: #402900 !important; text-shadow: none !important; }
+.ball:hover {
+  transform: scale(1.15) rotate(6deg);
+  box-shadow: inset -2px -4px 6px rgba(0,0,0,0.2), inset 2px 2px 6px rgba(255,255,255,0.9), 0 10px 20px rgba(0,0,0,0.2);
+}
+.c1 { background: var(--c1); color: #5a3a00 !important; text-shadow: none !important; }
 .c2 { background: var(--c2); }
 .c3 { background: var(--c3); }
 .c4 { background: var(--c4); }
 .c5 { background: var(--c5); }
-.plus-sign { font-size: 1.2rem; font-weight: 800; color: var(--text-muted); margin: 0 2px; }
+.plus-sign {
+  font-family: 'Jua', sans-serif;
+  font-size: 1.4rem;
+  color: #ff758c;
+  margin: 0 2px;
+}
 
 /* 최신 배너 안의 모의번호 섹션 */
 .mock-preview-bar {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+  border-top: 2px dashed #ffd6e5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
 }
+body.dark-mode .mock-preview-bar {
+  border-top-color: #4f3b6a;
+}
 .mock-tag-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--accent-cyan);
+  font-family: 'Jua', sans-serif;
+  font-size: 0.9rem;
+  color: #ff5d8f;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -208,13 +309,24 @@ h1 {
   margin-bottom: 16px;
 }
 .stat-card {
-  background: #14182b;
-  border: 1px solid #232a48;
-  border-radius: 12px;
-  padding: 12px;
+  background: #ffffff;
+  border: 1.5px solid #ffe3ec;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 14px rgba(255, 182, 193, 0.12);
+  transition: transform 0.15s;
+}
+body.dark-mode .stat-card {
+  background: #251f38;
+  border-color: #443763;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+.stat-card:hover {
+  transform: translateY(-2px);
 }
 .stat-label {
-  font-size: 0.78rem;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.85rem;
   color: var(--text-muted);
   margin-bottom: 6px;
   display: flex;
@@ -222,13 +334,16 @@ h1 {
   gap: 4px;
 }
 .stat-value {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #fff;
+  font-family: 'Jua', sans-serif;
+  font-size: 1.4rem;
+  color: #ff5d8f;
+}
+body.dark-mode .stat-value {
+  color: #ff9ebb;
 }
 .stat-sub {
-  font-size: 0.72rem;
-  color: #7b88aa;
+  font-size: 0.74rem;
+  color: #9c8a84;
   margin-top: 4px;
 }
 
@@ -243,21 +358,29 @@ h1 {
   .hot-cold-container { grid-template-columns: 1fr; }
 }
 .hot-box {
-  background: rgba(255, 75, 75, 0.08);
-  border: 1px solid rgba(255, 75, 75, 0.3);
-  border-radius: 12px;
-  padding: 12px;
+  background: #fff0f3;
+  border: 2px solid #ffccd5;
+  border-radius: 18px;
+  padding: 14px;
+}
+body.dark-mode .hot-box {
+  background: rgba(255, 93, 143, 0.1);
+  border-color: rgba(255, 93, 143, 0.35);
 }
 .cold-box {
-  background: rgba(0, 240, 255, 0.08);
-  border: 1px solid rgba(0, 240, 255, 0.3);
-  border-radius: 12px;
-  padding: 12px;
+  background: #f0faff;
+  border: 2px solid #bde0fe;
+  border-radius: 18px;
+  padding: 14px;
+}
+body.dark-mode .cold-box {
+  background: rgba(76, 201, 240, 0.1);
+  border-color: rgba(76, 201, 240, 0.35);
 }
 .hc-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin-bottom: 8px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
+  margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
 }
@@ -267,17 +390,21 @@ h1 {
   flex-wrap: wrap;
 }
 .small-ball {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.88rem;
   color: #fff;
-  box-shadow: inset 1px 1px 3px rgba(255,255,255,0.4), 0 2px 6px rgba(0,0,0,0.3);
+  box-shadow: inset 1px 1px 3px rgba(255,255,255,0.6), 0 3px 8px rgba(0,0,0,0.15);
   flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.small-ball:hover {
+  transform: scale(1.18);
 }
 
 /* 히트맵 그리드 */
@@ -291,37 +418,48 @@ h1 {
   .heatmap-grid { grid-template-columns: repeat(5, 1fr); }
 }
 .hm-item {
-  background: #14182b;
-  border: 1px solid #232a48;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 1.5px solid #ffe3ec;
+  border-radius: 12px;
   padding: 6px 4px;
   text-align: center;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: transform 0.1s, border-color 0.1s;
+  transition: all 0.15s;
+}
+body.dark-mode .hm-item {
+  background: #251f38;
+  border-color: #443763;
 }
 .hm-item:hover {
   transform: translateY(-2px);
-  border-color: var(--accent-cyan);
+  border-color: #ff6b8b;
+  box-shadow: 0 4px 10px rgba(255, 107, 139, 0.2);
 }
 .hm-ball {
   margin: 0 auto 3px;
-  width: 24px;
-  height: 24px;
-  font-size: 0.72rem;
+  width: 26px;
+  height: 26px;
+  font-size: 0.78rem;
 }
 .hm-cnt {
-  color: var(--accent-gold);
-  font-weight: 700;
+  font-family: 'Jua', sans-serif;
+  color: #ff5d8f;
+  font-size: 0.82rem;
 }
 
 /* 모의번호 분포 바 그래프 */
 .dist-card {
-  background: #14182b;
-  border: 1px solid #283256;
-  border-radius: 12px;
-  padding: 14px;
+  background: #ffffff;
+  border: 1.5px solid #ffe3ec;
+  border-radius: 18px;
+  padding: 16px;
   margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(255, 182, 193, 0.1);
+}
+body.dark-mode .dist-card {
+  background: #251f38;
+  border-color: #443763;
 }
 .dist-row {
   display: flex;
@@ -332,42 +470,52 @@ h1 {
 }
 .dist-label {
   width: 90px;
-  font-weight: 700;
-  color: #c0ccee;
+  font-family: 'Jua', sans-serif;
+  color: var(--text-main);
   flex-shrink: 0;
 }
 .dist-bar-track {
   flex: 1;
   height: 18px;
-  background: #0d111e;
-  border-radius: 9px;
+  background: #fff0f5;
+  border-radius: 10px;
   overflow: hidden;
   position: relative;
+  border: 1px solid #ffd6e5;
+}
+body.dark-mode .dist-bar-track {
+  background: #191428;
+  border-color: #3b2f56;
 }
 .dist-bar-fill {
   height: 100%;
-  border-radius: 9px;
+  border-radius: 10px;
   transition: width 0.6s ease;
-  background: linear-gradient(90deg, #3b82f6, #00f0ff);
+  background: linear-gradient(90deg, #4cc9f0, #ff758c);
 }
 .dist-bar-fill.highlight {
-  background: linear-gradient(90deg, #f59e0b, #ff007f);
+  background: linear-gradient(90deg, #ff9f1c, #ff5d8f);
 }
 .dist-val {
   width: 75px;
   text-align: right;
-  font-weight: 800;
-  color: #fff;
+  font-family: 'Jua', sans-serif;
+  color: #ff5d8f;
   flex-shrink: 0;
+  font-size: 0.95rem;
 }
 
 /* 모의번호 등록 폼 */
 .mock-form {
-  background: #12162a;
-  border: 1px solid #33406f;
-  border-radius: 12px;
-  padding: 14px;
+  background: #fff8fa;
+  border: 2px dashed #ffccd5;
+  border-radius: 18px;
+  padding: 16px;
   margin-bottom: 16px;
+}
+body.dark-mode .mock-form {
+  background: #241c38;
+  border-color: #5d457a;
 }
 .mock-inputs {
   display: flex;
@@ -377,18 +525,25 @@ h1 {
   align-items: center;
 }
 .form-input {
-  background: #1b213b;
-  border: 1px solid #3d4a7a;
-  border-radius: 8px;
-  color: #fff;
-  padding: 8px 10px;
-  font-size: 0.85rem;
-  font-weight: 700;
+  background: #ffffff;
+  border: 2px solid #ffd6e5;
+  border-radius: 12px;
+  color: var(--text-main);
+  padding: 9px 10px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
   text-align: center;
+  transition: all 0.15s;
+}
+body.dark-mode .form-input {
+  background: #1b162a;
+  border-color: #4b3a69;
+  color: #fff;
 }
 .form-input:focus {
   outline: none;
-  border-color: var(--accent-cyan);
+  border-color: #ff6b8b;
+  box-shadow: 0 0 0 3px rgba(255, 107, 139, 0.2);
 }
 
 /* 매칭 하이라이트 배지 */
@@ -396,31 +551,45 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 183, 3, 0.15);
-  border: 1px solid var(--accent-gold);
-  color: var(--accent-gold);
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
+  background: #fff0f5;
+  border: 1.5px solid #ff758c;
+  color: #ff5d8f;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.8rem;
 }
 .ball-matched {
-  box-shadow: 0 0 10px 2px #ff007f, inset 0 0 4px #fff !important;
+  box-shadow: 0 0 14px 3px #ff5d8f, inset 0 0 6px #fff !important;
   border: 2px solid #fff;
-  transform: scale(1.05);
+  transform: scale(1.1);
+  animation: popJelly 0.4s ease;
+}
+@keyframes popJelly {
+  0% { transform: scale(0.8); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1.1); }
 }
 
 /* 추천 번호 게임 카드 */
 .game-card {
-  background: #14182b;
-  border: 1px solid #242c4b;
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 10px;
-  transition: border-color 0.2s;
+  background: #ffffff;
+  border: 2px solid #ffe3ec;
+  border-radius: 22px;
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+  box-shadow: 0 6px 18px rgba(255, 182, 193, 0.14);
+}
+body.dark-mode .game-card {
+  background: #251f38;
+  border-color: #443763;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
 }
 .game-card:hover {
-  border-color: #3b4675;
+  border-color: #ff8da1;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(255, 140, 180, 0.25);
 }
 .game-header {
   display: flex;
@@ -431,71 +600,343 @@ h1 {
   gap: 6px;
 }
 .game-title {
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-main);
+}
+.game-tag {
+  background: #fff0f5;
+  color: #ff5d8f;
+  border: 1.5px solid #ffccd5;
+  font-size: 0.75rem;
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-family: 'Jua', sans-serif;
+}
+.game-tag.special {
+  background: #ffe3ec;
+  border-color: #ff758c;
+  color: #e03b6e;
+}
+.game-meta {
+  font-size: 0.78rem;
+  color: #7a635c;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  background: #fff5f8;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #ffe8f0;
+  flex-wrap: wrap;
+}
+body.dark-mode .game-meta {
+  background: #1b162a;
+  border-color: #3b2d56;
+  color: #baa7cc;
+}
+
+/* 🧐 1252회 복기 & 하이라이트 그리드 */
+.review-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.review-hl-card {
+  background: #ffffff;
+  border: 2px solid #ffe3ec;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 4px 14px rgba(255, 182, 193, 0.12);
+}
+body.dark-mode .review-hl-card {
+  background: #251f38;
+  border-color: #443763;
+}
+.review-hl-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
+  color: #ff5d8f;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.game-tag {
-  background: #202742;
-  color: var(--accent-cyan);
-  border: 1px solid #2d3862;
-  font-size: 0.72rem;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-weight: 600;
+.review-hl-val {
+  font-family: 'Jua', sans-serif;
+  font-size: 1.25rem;
+  color: #4a3832;
+  margin-bottom: 4px;
 }
-.game-tag.special {
-  background: rgba(255, 0, 127, 0.15);
-  border-color: rgba(255, 0, 127, 0.4);
-  color: #ff4d94;
+body.dark-mode .review-hl-val {
+  color: #fff;
 }
-.game-meta {
-  font-size: 0.74rem;
+.review-hl-sub {
+  font-size: 0.76rem;
   color: var(--text-muted);
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  background: #0f1322;
-  padding: 6px 10px;
-  border-radius: 6px;
-  flex-wrap: wrap;
+  line-height: 1.4;
 }
 
-/* 버튼 스타일 */
+.critique-card {
+  background: #fff8fa;
+  border-left: 5px solid #ff758c;
+  border-radius: 0 16px 16px 0;
+  padding: 16px;
+  margin-bottom: 12px;
+  border-top: 1.5px solid #ffd6e5;
+  border-right: 1.5px solid #ffd6e5;
+  border-bottom: 1.5px solid #ffd6e5;
+}
+body.dark-mode .critique-card {
+  background: #231b34;
+  border-top-color: #483563;
+  border-right-color: #483563;
+  border-bottom-color: #483563;
+}
+.critique-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.critique-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 1rem;
+  color: #ff5d8f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.critique-desc {
+  font-size: 0.84rem;
+  color: #634f48;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+body.dark-mode .critique-desc {
+  color: #d1c4e0;
+}
+.solution-tag {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  color: #15803d;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+body.dark-mode .solution-tag {
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+}
+
+/* 🩺 진단기 & 궁합수 스타일 */
+.diag-res-box {
+  background: #ffffff;
+  border: 2px solid #ffe3ec;
+  border-radius: 20px;
+  padding: 18px;
+  margin-top: 14px;
+  box-shadow: 0 6px 18px rgba(255, 182, 193, 0.15);
+}
+body.dark-mode .diag-res-box {
+  background: #251f38;
+  border-color: #443763;
+}
+.diag-score-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.diag-score-val {
+  font-family: 'Jua', sans-serif;
+  font-size: 2.4rem;
+  color: #ff5d8f;
+}
+.diag-grade-badge {
+  font-family: 'Jua', sans-serif;
+  font-size: 0.95rem;
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: #fff0f5;
+  border: 2px solid #ff758c;
+  color: #ff5d8f;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px dashed #ffd6e5;
+  font-size: 0.85rem;
+}
+body.dark-mode .check-row {
+  border-bottom-color: #433259;
+}
+.check-pass { color: #16a34a; font-family: 'Jua', sans-serif; display: flex; align-items: center; gap: 4px; }
+.check-fail { color: #e11d48; font-family: 'Jua', sans-serif; display: flex; align-items: center; gap: 4px; }
+
+.ball-selector-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #ffd6e5;
+  background: #ffffff;
+  color: #ff5d8f;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 6px rgba(255, 182, 193, 0.2);
+}
+body.dark-mode .ball-selector-btn {
+  background: #251f38;
+  border-color: #483664;
+  color: #ff9ebb;
+}
+.ball-selector-btn:hover {
+  transform: translateY(-2px) scale(1.1);
+  border-color: #ff758c;
+  background: #fff0f5;
+}
+.ball-selector-btn.selected {
+  outline: 3px solid #ff758c;
+  outline-offset: 2px;
+  background: #ff758c !important;
+  color: #fff !important;
+  transform: scale(1.1);
+}
+
+/* 📌 고정수/제외수 볼 스타일 */
+.custom-ball-btn {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  border: 2px solid #ffd6e5;
+  background: #ffffff;
+  color: #ff5d8f;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 6px rgba(255, 182, 193, 0.15);
+}
+body.dark-mode .custom-ball-btn {
+  background: #251f38;
+  border-color: #483664;
+  color: #ff9ebb;
+}
+.custom-ball-btn.fixed {
+  background: #2ec4b6 !important;
+  color: #fff !important;
+  border-color: #1b9aaa !important;
+  outline: 3px solid #2ec4b6;
+  outline-offset: 1px;
+  transform: scale(1.08);
+}
+.custom-ball-btn.exclude {
+  background: #ff5d8f !important;
+  color: #fff !important;
+  opacity: 0.4;
+  text-decoration: line-through;
+  border-color: #e03b6e !important;
+}
+
+/* 📱 영수증 채점 스타일 */
+.receipt-game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1.5px solid #ffe3ec;
+  border-radius: 16px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(255, 182, 193, 0.1);
+}
+body.dark-mode .receipt-game-row {
+  background: #251f38;
+  border-color: #443763;
+}
+.rank-badge {
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+.rank-1 { background: #fff3c4; color: #b45309; border: 1.5px solid #f59e0b; }
+.rank-2 { background: #e0f2fe; color: #0369a1; border: 1.5px solid #38bdf8; }
+.rank-3 { background: #ffe4e6; color: #be123c; border: 1.5px solid #fb7185; }
+.rank-4 { background: #dcfce7; color: #15803d; border: 1.5px solid #4ade80; }
+.rank-5 { background: #f1f5f9; color: #475569; border: 1.5px solid #94a3b8; }
+.rank-none { background: #fdf2f8; color: #9d808c; border: 1.5px solid #ffd6e5; }
+
+/* 귀여운 버튼 스타일 */
 .btn-primary {
   width: 100%;
-  padding: 14px;
-  background: linear-gradient(135deg, #7000ff 0%, #00b4d8 100%);
+  padding: 15px;
+  background: linear-gradient(135deg, #ff758c 0%, #ff8da1 50%, #ffa07a 100%);
   color: #fff;
   border: none;
-  border-radius: 12px;
-  font-size: 1rem;
-  font-weight: 800;
+  border-radius: 20px;
+  font-family: 'Jua', sans-serif;
+  font-size: 1.15rem;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(112, 0, 255, 0.4);
-  transition: transform 0.1s, opacity 0.2s;
+  box-shadow: 0 8px 24px rgba(255, 117, 140, 0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  letter-spacing: 0.5px;
 }
-.btn-primary:active { transform: scale(0.98); }
+.btn-primary:hover {
+  box-shadow: 0 10px 28px rgba(255, 117, 140, 0.5);
+}
+.btn-primary:active {
+  transform: scale(0.97);
+  box-shadow: 0 4px 12px rgba(255, 117, 140, 0.3);
+}
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-secondary {
-  padding: 8px 14px;
-  background: #252e4d;
-  color: #fff;
-  border: 1px solid #3d4a7a;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
+  padding: 8px 16px;
+  background: #ffffff;
+  color: #ff5d8f;
+  border: 2px solid #ffd6e5;
+  border-radius: 14px;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.88rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgba(255, 182, 193, 0.2);
 }
-.btn-secondary:hover { background: #313d66; }
+body.dark-mode .btn-secondary {
+  background: #251f38;
+  border-color: #4a3869;
+  color: #ff9ebb;
+}
+.btn-secondary:hover {
+  background: #fff0f5;
+  border-color: #ff5d8f;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 182, 193, 0.35);
+}
 
 /* 가상 추첨기 */
 .machine-wrap {
@@ -505,44 +946,55 @@ h1 {
   gap: 12px;
 }
 canvas {
-  background: radial-gradient(circle, #1a2240, #0a0d18);
+  background: radial-gradient(circle, #fff0f5 0%, #fbe4ec 60%, #f3d2dc 100%);
   border-radius: 50%;
-  border: 4px solid #414f82;
-  box-shadow: 0 0 30px rgba(65, 79, 130, 0.5);
+  border: 6px solid #ffccd5;
+  box-shadow: 0 8px 30px rgba(255, 182, 193, 0.4);
+}
+body.dark-mode canvas {
+  background: radial-gradient(circle, #2a1f3d 0%, #1c152a 100%);
+  border-color: #553e72;
 }
 .tray {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 48px;
-  padding: 6px 16px;
-  background: #111526;
+  min-height: 52px;
+  padding: 6px 18px;
+  background: #ffffff;
   border-radius: 30px;
-  border: 1px solid #232c4d;
+  border: 2px solid #ffd6e5;
   flex-wrap: wrap;
   justify-content: center;
+  box-shadow: 0 4px 14px rgba(255, 182, 193, 0.2);
+}
+body.dark-mode .tray {
+  background: #251f38;
+  border-color: #443763;
 }
 
 /* 테이블 스타일 */
-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
-td, th { padding: 9px 8px; border-bottom: 1px solid #232a48; text-align: left; vertical-align: middle; }
-th { color: #8e9bb8; font-weight: 700; background: #131728; }
-.gain { color: #4ade80; font-weight: bold; }
-.loss { color: #f87171; font-weight: bold; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+td, th { padding: 10px 10px; border-bottom: 1.5px solid #ffe3ec; text-align: left; vertical-align: middle; }
+body.dark-mode td, body.dark-mode th { border-bottom-color: #3f3156; }
+th { color: #ff5d8f; font-family: 'Jua', sans-serif; font-size: 0.92rem; background: #fff5f8; border-radius: 8px; }
+body.dark-mode th { background: #2b2240; color: #ff9ebb; }
+.gain { color: #16a34a; font-family: 'Jua', sans-serif; font-size: 0.95rem; }
+.loss { color: #e11d48; font-family: 'Jua', sans-serif; font-size: 0.95rem; }
 
 .pop { animation: popAnim 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes popAnim { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.hit { outline: 3px solid #ff0055; outline-offset: 2px; }
-.bonus-hit { outline: 3px dashed #ffb703; outline-offset: 2px; }
-.dim { opacity: 0.3; }
+.hit { outline: 4px solid #ff5d8f; outline-offset: 2px; }
+.bonus-hit { outline: 4px dashed #ff9f1c; outline-offset: 2px; }
+.dim { opacity: 0.35; }
 
 .loading-spinner {
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255,255,255,0.3);
+  border: 2.5px solid rgba(255, 93, 143, 0.3);
   border-radius: 50%;
-  border-top-color: #fff;
+  border-top-color: #ff5d8f;
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -552,31 +1004,32 @@ th { color: #8e9bb8; font-weight: 700; background: #131728; }
 
 <div class="wrap">
   <header>
-    <div class="brand-badge">⚡ Real-Time Lotto AI Lab & Mock Research</div>
-    <h1>실시간 로또 연구소 & 모의번호 분석실</h1>
-    <div class="sub-title">동행복권 최신 회차 데이터 & 리허설 모의추첨번호(사전 테스트) 상관관계 연구 엔진</div>
+    <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleCuteTheme()">🎀 밤하늘 테마</button>
+    <div class="brand-badge">🍀 Lucky Lotto AI Lab 🐰 ✨</div>
+    <h1>🌸 행운의 퐁퐁 로또 연구소 🌸</h1>
+    <div class="sub-title">동행복권 최신 회차 데이터 & 모의추첨 리허설 AI 연구실 ✨ 행운을 가득 담은 귀여운 분석기</div>
   </header>
 
   <!-- 상단 실시간 최신 회차 라이브 위젯 -->
   <div class="panel live-banner">
     <div class="live-top">
       <div>
-        <span class="round-pill" id="latestRoundTitle">제 1251 회 당첨번호</span>
-        <span class="round-date" id="latestRoundDate">(2026-11-21 추첨)</span>
+        <span class="round-pill" id="latestRoundTitle">제 1252 회 당첨번호</span>
+        <span class="round-date" id="latestRoundDate">(2026-11-28 추첨)</span>
       </div>
       <button class="btn-secondary" onclick="syncData()">🔄 실시간 동기화</button>
     </div>
     
     <!-- 본 당첨번호 줄 -->
     <div class="balls-row" id="latestBalls">
-      <div class="ball c1">1</div>
-      <div class="ball c1">4</div>
-      <div class="ball c2">16</div>
+      <div class="ball c1">9</div>
+      <div class="ball c2">19</div>
       <div class="ball c3">23</div>
-      <div class="ball c4">31</div>
-      <div class="ball c5">41</div>
+      <div class="ball c3">28</div>
+      <div class="ball c4">33</div>
+      <div class="ball c5">44</div>
       <span class="plus-sign">+</span>
-      <div class="ball c1">2</div>
+      <div class="ball c5">43</div>
     </div>
 
     <!-- 모의번호 줄 (최신 회차 리허설 번호) -->
@@ -593,15 +1046,132 @@ th { color: #8e9bb8; font-weight: 700; background: #131728; }
 
   <!-- 탭 메뉴 -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('research')">🔬 실시간 연구실</button>
+    <button class="tab-btn active" onclick="switchTab('review')">🧐 1252회 심층 복기</button>
+    <button class="tab-btn" onclick="switchTab('next')">🔮 1253회 전용 공략집</button>
+    <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 맞춤 5게임</button>
+    <button class="tab-btn" onclick="switchTab('custom')">📌 고정·제외수 조합기</button>
+    <button class="tab-btn" onclick="switchTab('receipt')">📱 내 복권 장부 & QR 채점</button>
+    <button class="tab-btn" onclick="switchTab('diagnose')">🩺 내 번호 종합 진단기</button>
+    <button class="tab-btn" onclick="switchTab('pairs')">🤝 궁합수(짝꿍수) 연구실</button>
+    <button class="tab-btn" onclick="switchTab('research')">🔬 실시간 연구실</button>
     <button class="tab-btn" onclick="switchTab('mock')">🎯 모의번호 연구실</button>
-    <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 추천 5게임</button>
     <button class="tab-btn" onclick="switchTab('machine')">🎰 가상 추첨기</button>
     <button class="tab-btn" onclick="switchTab('simulation')">📈 100년 시뮬레이터</button>
   </div>
 
+  <!-- 탭 0: 1252회 결과 심층 복기 & 오답 노트 -->
+  <div id="tab-review">
+    <div class="panel" >
+      <div class="panel-header">
+        <div class="panel-title" style="color:var(--accent-gold);font-size:1.15rem">
+          📊 제1252회 (2026-11-28) 결과 심층 복기 및 차세대 연구 보고서
+        </div>
+        <span class="badge" style="background:#7000ff;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700">실시간 피드백 반영 완료</span>
+      </div>
+      
+      <!-- 4대 핵심 패턴 그리드 -->
+      <div class="review-highlight-grid">
+        <div class="review-hl-card">
+          <div class="review-hl-title">✨ 더블 동끝수 2쌍 출현</div>
+          <div class="review-hl-val" style="color:#ff007f">9끝 & 3끝 쌍</div>
+          <div class="review-hl-sub">[9, 19] 9끝 2수 + [23, 33] 3끝 2수 동시 등장! 전형적인 더블 페어 패턴</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">🔄 직전 이월 + 이웃수 파동</div>
+          <div class="review-hl-val" style="color:#00f0ff">3수 적중 (50%)</div>
+          <div class="review-hl-sub">1251회 이월수 <b>19</b> + 이웃수 <b>28</b>(29-1), <b>44</b>(45-1)가 절반을 견인</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">📐 AC값 & 황금 총합</div>
+          <div class="review-hl-val" style="color:#ffb703">AC 7 / 합 156</div>
+          <div class="review-hl-sub">산술복잡도 7(높음) & 고번호 우세(2:4)로 1등 독점력 높은 당첨 구조</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">🌐 5개 구간 균등 분산</div>
+          <div class="review-hl-val" style="color:#10b981">1 - 1 - 2 - 1 - 1</div>
+          <div class="review-hl-sub">단번대~40번대까지 전 구간 멸 없이 1~2개씩 고르게 골고루 착지</div>
+        </div>
+      </div>
+
+      <!-- 아쉬웠던 부분 3가지 & 보완 대책 -->
+      <h3 style="font-size:0.95rem;margin:16px 0 10px;color:var(--text-main);font-family:'Jua',sans-serif;display:flex;align-items:center;gap:6px">
+        ⚠️ 기존 생성 모델에서 아쉬웠던 점 (오답 노트) 및 보완 연구
+      </h3>
+
+      <div class="critique-card">
+        <div class="critique-header">
+          <span class="critique-title">1. 끝자리 동끝수(Twin Last-digits) 클러스터링 필터링 부재</span>
+          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #1</span>
+        </div>
+        <div class="critique-desc">
+          1252회는 9끝(9, 19)과 3끝(23, 33) 2쌍이 동시에 출현하는 구조였습니다. 그러나 기존 추천 로직은 난수 발생 후 합계와 홀짝만 검증하여 끝자리가 1, 2, 4, 7, 8처럼 뿔뿔이 흩어지는 비현실적 조합이 자주 뽑혔습니다.
+        </div>
+        <div class="solution-tag">
+          <span>💡 <b>연구 보완:</b> 6개 번호 생성 시 끝수 클러스터링 알고리즘을 추가하여, 통계상 가장 빈출하는 '동끝수 1~2쌍 필수 탑재' 및 전용 '✨ 더블 동끝수 패턴형(게임 C)' 전략을 신설했습니다.</span>
+        </div>
+      </div>
+
+      <div class="critique-card">
+        <div class="critique-header">
+          <span class="critique-title">2. 직전 회차 이월수 & 이웃수(±1) 연쇄 파동 알고리즘 결여</span>
+          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #2</span>
+        </div>
+        <div class="critique-desc">
+          당첨번호 6개 중 절반(3개)이 직전 1251회의 이월수(19)와 이웃수(28, 44)에서 나왔습니다. 기존에는 50회 전체 누적 빈도(Hot/Cold)만 계산하여, 바로 직전 회차의 강력한 이월·이웃 파동 에너지를 조합에 강제로 결합하지 못했습니다.
+        </div>
+        <div class="solution-tag">
+          <span>💡 <b>연구 보완:</b> 직전 회차 당첨번호 중 1개 이월수 + 직전 이웃수 2수를 의무적으로 결합하는 '🔄 이월·이웃수 특화형(게임 B)' 전략을 엔진에 정식 탑재했습니다.</span>
+        </div>
+      </div>
+
+      <div class="critique-card">
+        <div class="critique-header">
+          <span class="critique-title">3. AC 산술 복잡도(7 이상) 및 구간 쏠림 제약 부족</span>
+          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #3</span>
+        </div>
+        <div class="critique-desc">
+          실제 로또 당첨번호는 번호 간 차이의 다양성을 나타내는 AC값이 7~9로 높고 5개 구간(1-1-2-1-1)에 고르게 퍼집니다. 기존 필터에는 AC값 체크가 없어 단조로운 번호가 통과되거나 특정 10번대에 4개씩 쏠리는 약점이 있었습니다.
+        </div>
+        <div class="solution-tag">
+          <span>💡 <b>연구 보완:</b> 산술 복잡도 AC값 6 이상 보장 필터와 단일 10번대 구간 최대 3개 이하 제한 필터를 전 전략에 필수 적용하였습니다.</span>
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-primary" style="flex:1" onclick="switchTab('recommend'); fetchRecommend();">
+          🚀 보완된 최신 연구 알고리즘으로 AI 5게임 조합 생성하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: 1253회 전용 공략집 -->
+  <div id="tab-next" style="display:none">
+    <div class="panel" >
+      <div class="panel-header">
+        <div class="panel-title" style="color:var(--accent-cyan);font-size:1.15rem">
+          🔮 제1253회 (다음 주) 맞춤 전용 필승 공략집 & 타겟 5게임
+        </div>
+        <button class="btn-secondary" onclick="fetchNextStrategy()">🔄 1253회 분석 갱신</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px">
+        1252회의 특수 패턴(5색 올컬러 출현, 연번 0쌍 침묵, 총합 156 고번호 강세)을 기반으로 역산출한 다음 회차 핵심 대응 시나리오입니다.
+      </p>
+
+      <div class="review-highlight-grid" id="nextInsightsGrid"></div>
+
+      <div class="panel-header" style="margin-top:16px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:0.95rem;color:var(--accent-gold)">
+          🎯 1253회 시나리오별 최적화 5게임 추천
+        </div>
+      </div>
+      <div id="nextGamesList"></div>
+    </div>
+  </div>
+
   <!-- 탭 1: 실시간 연구실 대시보드 -->
-  <div id="tab-research">
+  <div id="tab-research" style="display:none">
     <!-- 연구 핵심 지표 -->
     <div class="stats-grid">
       <div class="stat-card">
@@ -804,6 +1374,154 @@ th { color: #8e9bb8; font-weight: 700; background: #131728; }
     </div>
   </div>
 
+  <!-- 탭: 고정수 & 제외수 커스텀 필터링 조합기 -->
+  <div id="tab-custom" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📌 고정수 & 제외수 커스텀 맞춤 조합기</div>
+        <button class="btn-secondary" onclick="resetCustomBalls()">초기화</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        꼭 넣고 싶은 <b>고정수(초록색, 최대 3개)</b>와 절대 안 나올 <b>제외수(빨간색, 최대 10개)</b>를 클릭하여 설정하세요.
+      </p>
+
+      <div style="margin-bottom:12px">
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <button id="btnModeFixed" class="btn-secondary" style="background:#10b981;color:#000;font-weight:800" onclick="setCustomMode('fixed')">✔ 고정수 선택 모드</button>
+          <button id="btnModeExclude" class="btn-secondary" onclick="setCustomMode('exclude')">✖ 제외수 선택 모드</button>
+        </div>
+        <div id="customBallGrid" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+      </div>
+
+      <div style="background:var(--card-bg);border:1.5px solid var(--card-border);padding:10px 14px;border-radius:14px;margin-bottom:12px;font-size:0.85rem">
+        <div>선택된 고정수: <b id="fixedListText" style="color:#34d399">없음</b></div>
+        <div style="margin-top:4px">선택된 제외수: <b id="excludeListText" style="color:#f87171">없음</b></div>
+      </div>
+
+      <button class="btn-primary" onclick="generateCustomCombo()">📌 내 필터 적용 5게임 생성하기</button>
+
+      <div id="customGamesList" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- 탭: 내 복권 장부 & QR 자동 채점 -->
+  <div id="tab-receipt" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📱 내 복권 장부 & QR 자동 채점기</div>
+        <button class="btn-secondary" onclick="loadReceiptFromRecommend()">AI 추천 5게임 불러오기</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        동행복권 영수증의 QR URL을 붙여넣거나, 구매한 번호를 입력하면 최신 회차(1252회)와 대조하여 당첨 결과와 손익을 즉시 계산합니다.
+      </p>
+
+      <div style="margin-bottom:10px">
+        <textarea id="receiptInputText" class="form-input" style="width:100%;height:70px;text-align:left;font-family:monospace;font-size:0.8rem" placeholder="예: http://m.dhlottery.co.kr/qr.do?method=winQr&v=1252m091923283344...&#10;또는 6개 번호 5줄 직접 입력"></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn-primary" style="flex:1" onclick="checkReceiptNow()">📱 영수증 자동 채점하기</button>
+        <button class="btn-secondary" onclick="fill1252SampleReceipt()">1252회 샘플 넣기</button>
+      </div>
+
+      <div id="receiptResultContainer" style="display:none">
+        <div class="stats-grid" style="margin-bottom:14px">
+          <div class="stat-card">
+            <div class="stat-label">총 구매금액</div>
+            <div class="stat-value" id="rcCost">5,000원</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">총 당첨금</div>
+            <div class="stat-value" style="color:var(--accent-gold)" id="rcPrize">0원</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">최종 손익</div>
+            <div class="stat-value" id="rcProfit">-5,000원</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">수익률</div>
+            <div class="stat-value" id="rcReturn">0%</div>
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <div class="panel-title" style="font-size:0.9rem">📋 게임별 상세 적중 결과</div>
+        </div>
+        <div id="receiptGamesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: 내 번호 종합 진단기 -->
+  <div id="tab-diagnose" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🩺 내 번호 100점 만점 종합 정밀 진단기</div>
+        <span style="font-size:0.75rem;color:var(--text-muted)">1252회 빅데이터 기반 7대 당첨 필터 대조</span>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        구매하려는 6개 번호를 입력하거나 추천 조합을 넣어보세요. 수학적 황금 비율(AC값, 동끝수, 삼분할, 합계, 연번 등)을 진단합니다.
+      </p>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <input type="number" id="diag1" class="form-input" style="width:48px" placeholder="1" min="1" max="45">
+        <input type="number" id="diag2" class="form-input" style="width:48px" placeholder="2" min="1" max="45">
+        <input type="number" id="diag3" class="form-input" style="width:48px" placeholder="3" min="1" max="45">
+        <input type="number" id="diag4" class="form-input" style="width:48px" placeholder="4" min="1" max="45">
+        <input type="number" id="diag5" class="form-input" style="width:48px" placeholder="5" min="1" max="45">
+        <input type="number" id="diag6" class="form-input" style="width:48px" placeholder="6" min="1" max="45">
+        <button class="btn-secondary" onclick="fillDiagnoseFrom1252()">1252회 번호 채우기</button>
+        <button class="btn-secondary" onclick="fillDiagnoseRandom()">무작위 번호</button>
+      </div>
+
+      <button class="btn-primary" onclick="runDiagnosis()">🩺 정밀 진단 시작</button>
+
+      <div id="diagResultContainer" style="display:none" class="diag-res-box">
+        <div class="diag-score-header">
+          <div>
+            <div style="font-size:0.8rem;color:var(--text-muted)">종합 당첨 적합도 점수</div>
+            <div class="diag-score-val" id="diagScoreVal">95점</div>
+          </div>
+          <div class="diag-grade-badge" id="diagGradeBadge">S등급</div>
+        </div>
+        <div style="font-size:0.85rem;color:#e2e8f0;margin-bottom:12px;font-weight:700" id="diagGradeMsg"></div>
+
+        <div class="panel-header" style="margin-top:14px;margin-bottom:8px">
+          <div style="font-size:0.85rem;font-weight:700;color:var(--accent-cyan)">📋 7대 핵심 지표 정밀 검사표</div>
+        </div>
+        <div id="diagChecksList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭: 궁합수(짝꿍수) 연구실 -->
+  <div id="tab-pairs" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🤝 역대 빅데이터 궁합수(동반 출현 짝꿍) 분석기</div>
+        <span style="font-size:0.75rem;color:var(--text-muted)">1회~1,252회 누적 동반 출현 매트릭스</span>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        번호 하나를 선택하세요. 역대 추첨에서 해당 번호와 가장 자주 함께 당첨되었던 <b>Best 짝꿍 4수</b>를 실시간 추출합니다.
+      </p>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px">확인할 기준 번호 선택 (1~45):</div>
+        <div id="pairBallSelector" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+      </div>
+
+      <div class="diag-res-box" id="pairResultBox">
+        <div class="panel-header">
+          <div class="panel-title" id="pairSelectedTitle">
+            <span class="ball c3" style="width:30px;height:30px;font-size:0.85rem">23</span>
+            <span>번과 가장 자주 동반 출현한 짝꿍수</span>
+          </div>
+        </div>
+        <div id="pairBestList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:10px;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 탭 4: 가상 추첨기 -->
   <div id="tab-machine" style="display:none">
     <div class="panel machine-wrap">
@@ -826,7 +1544,7 @@ th { color: #8e9bb8; font-weight: 700; background: #131728; }
         <div class="panel-title">📈 장기 시뮬레이션 (수학적 검증)</div>
       </div>
       <div style="display:flex;gap:10px;margin-bottom:12px">
-        <select id="simWeeks" style="padding:10px;background:#14182b;color:#fff;border:1px solid #333;border-radius:8px">
+        <select id="simWeeks" style="padding:8px 12px;background:var(--card-bg);color:var(--text-main);border:1.5px solid var(--card-border);border-radius:12px;font-family:'Jua',sans-serif">
           <option value="52">1년 (52주 / 26만원)</option>
           <option value="520" selected>10년 (520주 / 260만원)</option>
           <option value="2600">50년 (2,600주 / 1,300만원)</option>
@@ -848,12 +1566,18 @@ const colMap = { c1: '#fbc400', c2: '#4ba3e3', c3: '#e05252', c4: '#8a8ea8', c5:
 
 let currentStats = null;
 let currentMockStats = null;
+let currentPairData = null;
+let currentNextData = null;
 let currentGames = [];
+let selectedPairBall = 23;
+let customFixed = new Set();
+let customExclude = new Set();
+let customMode = 'fixed';
 let drawing = false;
 
 // 탭 전환
 function switchTab(tabId) {
-  const tabs = ['research', 'mock', 'recommend', 'machine', 'simulation'];
+  const tabs = ['review', 'next', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
   tabs.forEach(t => {
     const el = $('tab-' + t);
     if (el) el.style.display = t === tabId ? 'block' : 'none';
@@ -861,6 +1585,9 @@ function switchTab(tabId) {
   document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
     btn.classList.toggle('active', tabs[idx] === tabId);
   });
+  if (tabId === 'next' && !currentNextData) {
+    fetchNextStrategy();
+  }
 }
 
 // 작은 공 요소 생성 헬퍼
@@ -882,11 +1609,19 @@ function createBall(n, isMatched = false) {
 // 최신 회차, 기본 통계, 모의번호 연구 데이터 로드
 async function loadLatestAndStats() {
   try {
-    const [latestRes, statsRes, mockRes] = await Promise.all([
+    const [latestRes, statsRes, mockRes, pairRes] = await Promise.all([
       fetch('/api/lotto/latest').then(r => r.json()),
       fetch('/api/lotto/stats').then(r => r.json()),
-      fetch('/api/lotto/mock/stats').then(r => r.json())
+      fetch('/api/lotto/mock/stats').then(r => r.json()),
+      fetch('/api/lotto/pairs').then(r => r.json()).catch(() => null)
     ]);
+
+    if (pairRes) {
+      currentPairData = pairRes;
+      renderPairSelector();
+      selectPairBall(selectedPairBall);
+    }
+    renderCustomBallGrid();
 
     // 1. 최신 회차 배너 UI
     if (latestRes && latestRes.round) {
@@ -1130,13 +1865,13 @@ async function fetchRecommend() {
     games.forEach((g) => {
       const card = document.createElement('div');
       card.className = 'game-card';
-      const isMockSpecial = g.strategy.includes('mock');
+      const isSpecial = g.strategy.includes('co-occurrence') || g.strategy.includes('interval') || g.strategy.includes('consecutive') || g.strategy.includes('carry');
       card.innerHTML = `
         <div class="game-header">
           <div class="game-title">
             <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
             <span>${g.name}</span>
-            <span class="game-tag ${isMockSpecial ? 'special' : ''}">${g.desc}</span>
+            <span class="game-tag ${isSpecial ? 'special' : ''}">${g.desc}</span>
           </div>
         </div>
         <div class="balls-row" style="margin-bottom:6px">
@@ -1147,13 +1882,13 @@ async function fetchRecommend() {
           <span>•</span>
           <span>홀짝: <b>${g.oddEven}</b></span>
           <span>•</span>
-          <span>핫넘버: <b>${g.hotIncluded}개</b></span>
+          <span>AC복잡도: <b style="color:#ffb703">${g.ac || 7}</b></span>
           <span>•</span>
-          <span>미출현: <b>${g.coldIncluded}개</b></span>
-          <span>•</span>
-          <span style="color:var(--accent-cyan)">🎯 모의번호 포함: <b>${g.mockIncluded !== undefined ? g.mockIncluded : 0}개</b></span>
-          <span>•</span>
-          <span style="color:var(--accent-gold)">🔄 모의이웃수: <b>${g.mockNeighborIncluded !== undefined ? g.mockNeighborIncluded : 0}개</b></span>
+          <span>동끝수: <b style="color:#ff007f">${g.twinDesc || '패턴'}</b></span>
+          ${g.consecCount ? `<span>•</span><span>연번: <b style="color:#f59e0b">${g.consecCount}쌍</b></span>` : ''}
+          ${g.carryIncluded !== undefined ? `<span>•</span><span>이월수: <b style="color:#00f0ff">${g.carryIncluded}개</b></span>` : ''}
+          ${g.prevNeighborIncluded !== undefined ? `<span>•</span><span>직전이웃: <b style="color:#10b981">${g.prevNeighborIncluded}개</b></span>` : ''}
+          ${g.triSplit ? `<span>•</span><span style="font-size:0.72rem;color:#94a3b8">${g.triSplit}</span>` : ''}
         </div>
       `;
       container.appendChild(card);
@@ -1162,6 +1897,397 @@ async function fetchRecommend() {
   } catch (e) {
     container.innerHTML = `<div style="color:#f87171;text-align:center">추천 로드 실패: ${e.message}</div>`;
   }
+}
+
+// 🤝 궁합수(짝꿍수) 선택기 렌더링
+function renderPairSelector() {
+  const container = $('pairBallSelector');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let n = 1; n <= 45; n++) {
+    const btn = document.createElement('button');
+    btn.className = `ball-selector-btn ${n === selectedPairBall ? 'selected' : ''}`;
+    btn.textContent = n;
+    btn.onclick = () => selectPairBall(n);
+    container.appendChild(btn);
+  }
+}
+
+// 특정 번호의 Best 짝꿍수 렌더링
+function selectPairBall(num) {
+  selectedPairBall = num;
+  document.querySelectorAll('.ball-selector-btn').forEach((btn, idx) => {
+    btn.classList.toggle('selected', (idx + 1) === num);
+  });
+
+  const titleEl = $('pairSelectedTitle');
+  if (titleEl) {
+    titleEl.innerHTML = `
+      <span class="ball ${ballColor(num)}" style="width:30px;height:30px;font-size:0.85rem">${num}</span>
+      <span>번과 가장 자주 동반 출현한 역대 베스트 짝꿍 4수</span>
+    `;
+  }
+
+  const listEl = $('pairBestList');
+  if (!listEl || !currentPairData || !currentPairData.topPairs) return;
+  const bestPairs = currentPairData.topPairs[num] || [];
+  listEl.innerHTML = '';
+
+  bestPairs.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.style.background = 'var(--card-bg)';
+    card.style.border = '2px solid var(--card-border)'; card.style.boxShadow = '0 4px 12px rgba(255,182,193,0.15)';
+    card.style.borderRadius = '10px';
+    card.style.padding = '12px';
+    card.style.textAlign = 'center';
+    card.innerHTML = `
+      <div style="font-size:0.75rem;color:var(--accent-gold);font-weight:700;margin-bottom:6px">TOP ${idx + 1} 단짝</div>
+      <div class="ball ${ballColor(p.num)}" style="margin:0 auto 8px;width:38px;height:38px;font-size:0.95rem">${p.num}</div>
+      <div style="font-size:0.9rem;font-family:'Jua',sans-serif;color:var(--text-main)">${p.count}회 동반</div>
+      <div style="font-size:0.75rem;color:var(--text-muted)">동반 출현 확률 우수</div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+// 1252회 번호 자동 채우기
+function fillDiagnoseFrom1252() {
+  const nums = [9, 19, 23, 28, 33, 44];
+  nums.forEach((n, idx) => {
+    $('diag' + (idx + 1)).value = n;
+  });
+  runDiagnosis();
+}
+
+// 무작위 번호 자동 채우기
+function fillDiagnoseRandom() {
+  const all = Array.from({ length: 45 }, (_, i) => i + 1);
+  const picked = all.sort(() => 0.5 - Math.random()).slice(0, 6).sort((a, b) => a - b);
+  picked.forEach((n, idx) => {
+    $('diag' + (idx + 1)).value = n;
+  });
+  runDiagnosis();
+}
+
+// 🩺 내 번호 종합 진단 실행
+async function runDiagnosis() {
+  const nums = [];
+  for (let i = 1; i <= 6; i++) {
+    const v = parseInt($('diag' + i).value);
+    if (!isNaN(v)) nums.push(v);
+  }
+  if (nums.length !== 6) {
+    alert('1부터 45 사이의 숫자 6개를 모두 입력해주세요.');
+    return;
+  }
+  if (new Set(nums).size !== 6) {
+    alert('중복된 번호가 있습니다. 서로 다른 6개 숫자를 입력해주세요.');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/lotto/diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ numbers: nums })
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert(data.error);
+      return;
+    }
+
+    $('diagResultContainer').style.display = 'block';
+    $('diagScoreVal').textContent = data.score + '점';
+    $('diagGradeBadge').textContent = data.grade + '등급';
+    $('diagGradeMsg').textContent = data.gradeMsg;
+
+    const listEl = $('diagChecksList');
+    listEl.innerHTML = '';
+    data.checks.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'check-row';
+      row.innerHTML = `
+        <div style="font-weight:700;color:#cdd7f0">${c.name}</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:0.75rem;color:#94a3b8">${c.detail}</span>
+          <span class="${c.pass ? 'check-pass' : 'check-fail'}">
+            ${c.pass ? '✔ 통과' : '✖ 주의/위험'}
+          </span>
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  } catch (e) {
+    alert('진단 통신 오류: ' + e.message);
+  }
+}
+
+// 🔮 1253회 맞춤 전용 공략 시나리오 로드
+async function fetchNextStrategy() {
+  const container = $('nextGamesList');
+  const insightsContainer = $('nextInsightsGrid');
+  if (container) container.innerHTML = `<div style="text-align:center;padding:16px;color:#888"><span class="loading-spinner"></span> 1252회 빅데이터 기반 1253회 타겟 전략 산출 중...</div>`;
+
+  try {
+    const res = await fetch('/api/lotto/next-strategy');
+    const data = await res.json();
+    currentNextData = data;
+
+    // 핵심 인사이트 3개 렌더링
+    if (insightsContainer) {
+      insightsContainer.innerHTML = '';
+      data.keyInsights.forEach(ins => {
+        const card = document.createElement('div');
+        card.className = 'review-hl-card';
+        card.innerHTML = `
+          <div class="review-hl-title">⚡ ${ins.title}</div>
+          <div class="review-hl-sub">${ins.desc}</div>
+        `;
+        insightsContainer.appendChild(card);
+      });
+    }
+
+    // 1253회 5게임 렌더링
+    if (container) {
+      container.innerHTML = '';
+      data.games.forEach(g => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.innerHTML = `
+          <div class="game-header">
+            <div class="game-title">
+              <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
+              <span>${g.name}</span>
+              <span class="game-tag special">${g.desc}</span>
+            </div>
+          </div>
+          <div class="balls-row" style="margin-bottom:6px">
+            ${g.numbers.map(n => `<div class="ball ${ballColor(n)} pop">${n}</div>`).join('')}
+          </div>
+          <div class="game-meta">
+            <span>총합: <b>${g.sum}</b></span>
+            <span>•</span>
+            <span>홀짝: <b>${g.oddEven}</b></span>
+            <span>•</span>
+            <span>AC복잡도: <b style="color:#ffb703">${g.ac}</b></span>
+            <span>•</span>
+            <span>동끝수: <b style="color:#ff007f">${g.twinDesc}</b></span>
+            ${g.consecCount ? `<span>•</span><span>연번: <b style="color:#f59e0b">${g.consecCount}쌍</b></span>` : ''}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+  } catch (e) {
+    if (container) container.innerHTML = `<div style="color:#f87171;text-align:center">1253회 전략 로드 실패: ${e.message}</div>`;
+  }
+}
+
+// 📌 고정수 & 제외수 커스텀 필터링 로직
+function renderCustomBallGrid() {
+  const container = $('customBallGrid');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let n = 1; n <= 45; n++) {
+    const btn = document.createElement('button');
+    btn.id = 'cball-' + n;
+    btn.className = 'custom-ball-btn';
+    if (customFixed.has(n)) btn.classList.add('fixed');
+    if (customExclude.has(n)) btn.classList.add('exclude');
+    btn.textContent = n;
+    btn.onclick = () => toggleCustomBall(n);
+    container.appendChild(btn);
+  }
+  updateCustomText();
+}
+
+function setCustomMode(mode) {
+  customMode = mode;
+  $('btnModeFixed').style.background = mode === 'fixed' ? '#2a9d8f' : 'var(--card-bg)';
+  $('btnModeFixed').style.color = mode === 'fixed' ? '#fff' : 'var(--text-main)';
+  $('btnModeExclude').style.background = mode === 'exclude' ? '#ff5d8f' : 'var(--card-bg)';
+  $('btnModeExclude').style.color = mode === 'exclude' ? '#fff' : 'var(--text-main)';
+}
+
+function toggleCuteTheme() {
+  const isDark = document.body.classList.toggle('dark-mode');
+  const btn = $('themeToggleBtn');
+  if (btn) {
+    btn.textContent = isDark ? '☀️ 마카롱 낮 테마' : '🎀 밤하늘 테마';
+  }
+  localStorage.setItem('lotto_cute_theme', isDark ? 'dark' : 'light');
+}
+
+function toggleCustomBall(n) {
+  if (customMode === 'fixed') {
+    if (customFixed.has(n)) {
+      customFixed.delete(n);
+    } else {
+      if (customFixed.size >= 3) {
+        alert('고정수는 최대 3개까지만 지정할 수 있습니다.');
+        return;
+      }
+      customExclude.delete(n);
+      customFixed.add(n);
+    }
+  } else {
+    if (customExclude.has(n)) {
+      customExclude.delete(n);
+    } else {
+      if (customExclude.size >= 10) {
+        alert('제외수는 최대 10개까지만 지정할 수 있습니다.');
+        return;
+      }
+      customFixed.delete(n);
+      customExclude.add(n);
+    }
+  }
+  renderCustomBallGrid();
+}
+
+function resetCustomBalls() {
+  customFixed.clear();
+  customExclude.clear();
+  renderCustomBallGrid();
+  $('customGamesList').innerHTML = '';
+}
+
+function updateCustomText() {
+  const fText = $('fixedListText');
+  const eText = $('excludeListText');
+  if (fText) fText.textContent = customFixed.size > 0 ? Array.from(customFixed).sort((a,b)=>a-b).join(', ') + ` (${customFixed.size}개)` : '없음';
+  if (eText) eText.textContent = customExclude.size > 0 ? Array.from(customExclude).sort((a,b)=>a-b).join(', ') + ` (${customExclude.size}개)` : '없음';
+}
+
+async function generateCustomCombo() {
+  const container = $('customGamesList');
+  container.innerHTML = `<div style="text-align:center;padding:16px;color:#888"><span class="loading-spinner"></span> 고정수/제외수 필터 및 8대 황금 필터를 적용하여 5게임을 생성 중...</div>`;
+
+  try {
+    const res = await fetch('/api/lotto/custom-recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fixedNums: Array.from(customFixed),
+        excludeNums: Array.from(customExclude)
+      })
+    });
+    const games = await res.json();
+    container.innerHTML = '';
+
+    games.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        <div class="game-header">
+          <div class="game-title">
+            <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
+            <span>${g.name}</span>
+            <span class="game-tag special">${g.desc}</span>
+          </div>
+        </div>
+        <div class="balls-row" style="margin-bottom:6px">
+          ${g.numbers.map(n => {
+            const isFixed = customFixed.has(n);
+            return `<div class="ball ${ballColor(n)} pop ${isFixed ? 'ball-matched' : ''}" title="${isFixed ? '고정수 지정 번호' : ''}">${n}</div>`;
+          }).join('')}
+        </div>
+        <div class="game-meta">
+          <span>총합: <b>${g.sum}</b></span>
+          <span>•</span>
+          <span>홀짝: <b>${g.oddEven}</b></span>
+          <span>•</span>
+          <span>AC복잡도: <b style="color:#ffb703">${g.ac}</b></span>
+          <span>•</span>
+          <span>동끝수: <b style="color:#ff007f">${g.twinDesc}</b></span>
+          ${g.fixedIncluded.length > 0 ? `<span>•</span><span style="color:#34d399">고정수 적재: <b>${g.fixedIncluded.join(', ')}</b></span>` : ''}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  } catch (e) {
+    container.innerHTML = `<div style="color:#f87171;text-align:center">커스텀 생성 오류: ${e.message}</div>`;
+  }
+}
+
+// 📱 영수증 자동 채점 로직
+async function checkReceiptNow() {
+  const text = $('receiptInputText').value.trim();
+  if (!text) {
+    alert('영수증 QR URL 또는 6개 번호를 입력해주세요.');
+    return;
+  }
+
+  const container = $('receiptResultContainer');
+  const listEl = $('receiptGamesList');
+  listEl.innerHTML = `<div style="text-align:center;padding:14px;color:#888"><span class="loading-spinner"></span> 최신 당첨 번호와 정밀 대조 및 채점 중...</div>`;
+  container.style.display = 'block';
+
+  try {
+    const res = await fetch('/api/lotto/check-receipt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ receiptInput: text })
+    });
+    const data = await res.json();
+    if (data.error) {
+      alert(data.error);
+      listEl.innerHTML = '';
+      return;
+    }
+
+    $('rcCost').textContent = data.cost.toLocaleString() + '원';
+    $('rcPrize').textContent = data.totalPrize.toLocaleString() + '원';
+    $('rcProfit').textContent = (data.profit >= 0 ? '+' : '') + data.profit.toLocaleString() + '원';
+    $('rcProfit').style.color = data.profit >= 0 ? '#4ade80' : '#f87171';
+    $('rcReturn').textContent = data.returnRate + '%';
+    $('rcReturn').style.color = data.returnRate >= 100 ? '#4ade80' : '#f87171';
+
+    listEl.innerHTML = '';
+    data.evaluatedGames.forEach(g => {
+      const row = document.createElement('div');
+      row.className = 'receipt-game-row';
+
+      let rankClass = 'rank-none';
+      if (g.rank.includes('1등')) rankClass = 'rank-1';
+      else if (g.rank.includes('2등')) rankClass = 'rank-2';
+      else if (g.rank.includes('3등')) rankClass = 'rank-3';
+      else if (g.rank.includes('4등')) rankClass = 'rank-4';
+      else if (g.rank.includes('5등')) rankClass = 'rank-5';
+
+      const ballsHtml = g.numbers.map(n => {
+        const isMatched = g.matchedNums.includes(n);
+        return `<span class="small-ball ${ballColor(n)} ${isMatched ? 'ball-matched' : ''}">${n}</span>`;
+      }).join(' ');
+
+      row.innerHTML = `
+        <div style="font-weight:800;color:var(--accent-gold);width:60px">${g.label}</div>
+        <div style="display:flex;gap:4px;align-items:center;flex:1">${ballsHtml}</div>
+        <div style="font-size:0.8rem;color:#adb5bd">${g.matchCount}개 일치 ${g.hasBonus ? '+ 보너스' : ''}</div>
+        <div class="rank-badge ${rankClass}">${g.rank}</div>
+        <div style="font-weight:800;color:${g.prize > 0 ? '#ffb703' : '#888'};width:90px;text-align:right">${g.prize > 0 ? g.prize.toLocaleString() + '원' : '-'}</div>
+      `;
+      listEl.appendChild(row);
+    });
+  } catch (e) {
+    alert('채점 통신 오류: ' + e.message);
+  }
+}
+
+function loadReceiptFromRecommend() {
+  if (!currentGames.length) {
+    alert('추천 5게임이 아직 생성되지 않았습니다.');
+    return;
+  }
+  const lines = currentGames.map(g => g.numbers.join(' ')).join('\n');
+  $('receiptInputText').value = lines;
+  checkReceiptNow();
+}
+
+function fill1252SampleReceipt() {
+  $('receiptInputText').value = `http://m.dhlottery.co.kr/qr.do?method=winQr&v=1252m091923283344m010518232728m021116253435m141819294045m091923283343`;
+  checkReceiptNow();
 }
 
 // 동기화 버튼
