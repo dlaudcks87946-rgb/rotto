@@ -1046,8 +1046,8 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
 
   <!-- 탭 메뉴 -->
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('review')">🧐 1252회 심층 복기</button>
-    <button class="tab-btn" onclick="switchTab('next')">🔮 1253회 전용 공략집</button>
+    <button class="tab-btn active" id="tabBtnReview" onclick="switchTab('review')">🧐 최신회차 심층 복기</button>
+    <button class="tab-btn" id="tabBtnNext" onclick="switchTab('next')">🔮 다음회차 전용 공략집</button>
     <button class="tab-btn" onclick="switchTab('precision')">📐 수학적 초정밀 연구소</button>
     <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 맞춤 5게임</button>
     <button class="tab-btn" onclick="switchTab('custom')">📌 고정·제외수 조합기</button>
@@ -1060,111 +1060,62 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
     <button class="tab-btn" onclick="switchTab('simulation')">📈 100년 시뮬레이터</button>
   </div>
 
-  <!-- 탭 0: 1252회 결과 심층 복기 & 오답 노트 -->
+  <!-- 탭 0: 최신 회차 결과 심층 복기 & 오답 노트 (자동 갱신) -->
   <div id="tab-review">
-    <div class="panel" >
+    <div class="panel">
       <div class="panel-header">
-        <div class="panel-title" style="color:var(--accent-gold);font-size:1.15rem">
-          📊 제1252회 (2026-11-28) 결과 심층 복기 및 차세대 연구 보고서
+        <div class="panel-title" id="reviewPanelTitle" style="color:var(--accent-gold);font-size:1.15rem">
+          📊 최신 회차 결과 심층 복기 및 차세대 연구 보고서
         </div>
-        <span class="badge" style="background:#7000ff;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700">실시간 피드백 반영 완료</span>
+        <span class="badge" style="background:#7000ff;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.75rem;font-weight:700">매 회차 자동 갱신</span>
       </div>
-      
-      <!-- 4대 핵심 패턴 그리드 -->
-      <div class="review-highlight-grid">
+
+      <!-- 4대 핵심 패턴 그리드 (동적 렌더링) -->
+      <div class="review-highlight-grid" id="reviewHighlightsGrid">
         <div class="review-hl-card">
-          <div class="review-hl-title">✨ 더블 동끝수 2쌍 출현</div>
-          <div class="review-hl-val" style="color:#ff007f">9끝 & 3끝 쌍</div>
-          <div class="review-hl-sub">[9, 19] 9끝 2수 + [23, 33] 3끝 2수 동시 등장! 전형적인 더블 페어 패턴</div>
-        </div>
-        <div class="review-hl-card">
-          <div class="review-hl-title">🔄 직전 이월 + 이웃수 파동</div>
-          <div class="review-hl-val" style="color:#00f0ff">3수 적중 (50%)</div>
-          <div class="review-hl-sub">1251회 이월수 <b>19</b> + 이웃수 <b>28</b>(29-1), <b>44</b>(45-1)가 절반을 견인</div>
-        </div>
-        <div class="review-hl-card">
-          <div class="review-hl-title">📐 AC값 & 황금 총합</div>
-          <div class="review-hl-val" style="color:#ffb703">AC 7 / 합 156</div>
-          <div class="review-hl-sub">산술복잡도 7(높음) & 고번호 우세(2:4)로 1등 독점력 높은 당첨 구조</div>
-        </div>
-        <div class="review-hl-card">
-          <div class="review-hl-title">🌐 5개 구간 균등 분산</div>
-          <div class="review-hl-val" style="color:#10b981">1 - 1 - 2 - 1 - 1</div>
-          <div class="review-hl-sub">단번대~40번대까지 전 구간 멸 없이 1~2개씩 고르게 골고루 착지</div>
+          <div class="review-hl-title">✨ 최신 회차 패턴 분석 중...</div>
+          <div class="review-hl-val" style="color:#ff007f"><span class="loading-spinner"></span></div>
+          <div class="review-hl-sub">동행복권 최신 당첨번호를 실시간 분석하고 있습니다.</div>
         </div>
       </div>
 
-      <!-- 아쉬웠던 부분 3가지 & 보완 대책 -->
+      <!-- 아쉬웠던 부분 3가지 & 보완 대책 (동적 렌더링) -->
       <h3 style="font-size:0.95rem;margin:16px 0 10px;color:var(--text-main);font-family:'Jua',sans-serif;display:flex;align-items:center;gap:6px">
-        ⚠️ 기존 생성 모델에서 아쉬웠던 점 (오답 노트) 및 보완 연구
+        ⚠️ 직전 회차 분석 포인트 (오답 노트) 및 다음 회차 보완 연구
       </h3>
 
-      <div class="critique-card">
-        <div class="critique-header">
-          <span class="critique-title">1. 끝자리 동끝수(Twin Last-digits) 클러스터링 필터링 부재</span>
-          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #1</span>
-        </div>
-        <div class="critique-desc">
-          1252회는 9끝(9, 19)과 3끝(23, 33) 2쌍이 동시에 출현하는 구조였습니다. 그러나 기존 추천 로직은 난수 발생 후 합계와 홀짝만 검증하여 끝자리가 1, 2, 4, 7, 8처럼 뿔뿔이 흩어지는 비현실적 조합이 자주 뽑혔습니다.
-        </div>
-        <div class="solution-tag">
-          <span>💡 <b>연구 보완:</b> 6개 번호 생성 시 끝수 클러스터링 알고리즘을 추가하여, 통계상 가장 빈출하는 '동끝수 1~2쌍 필수 탑재' 및 전용 '✨ 더블 동끝수 패턴형(게임 C)' 전략을 신설했습니다.</span>
-        </div>
-      </div>
-
-      <div class="critique-card">
-        <div class="critique-header">
-          <span class="critique-title">2. 직전 회차 이월수 & 이웃수(±1) 연쇄 파동 알고리즘 결여</span>
-          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #2</span>
-        </div>
-        <div class="critique-desc">
-          당첨번호 6개 중 절반(3개)이 직전 1251회의 이월수(19)와 이웃수(28, 44)에서 나왔습니다. 기존에는 50회 전체 누적 빈도(Hot/Cold)만 계산하여, 바로 직전 회차의 강력한 이월·이웃 파동 에너지를 조합에 강제로 결합하지 못했습니다.
-        </div>
-        <div class="solution-tag">
-          <span>💡 <b>연구 보완:</b> 직전 회차 당첨번호 중 1개 이월수 + 직전 이웃수 2수를 의무적으로 결합하는 '🔄 이월·이웃수 특화형(게임 B)' 전략을 엔진에 정식 탑재했습니다.</span>
-        </div>
-      </div>
-
-      <div class="critique-card">
-        <div class="critique-header">
-          <span class="critique-title">3. AC 산술 복잡도(7 이상) 및 구간 쏠림 제약 부족</span>
-          <span style="font-size:0.75rem;color:#f87171;font-weight:700">패인 분석 #3</span>
-        </div>
-        <div class="critique-desc">
-          실제 로또 당첨번호는 번호 간 차이의 다양성을 나타내는 AC값이 7~9로 높고 5개 구간(1-1-2-1-1)에 고르게 퍼집니다. 기존 필터에는 AC값 체크가 없어 단조로운 번호가 통과되거나 특정 10번대에 4개씩 쏠리는 약점이 있었습니다.
-        </div>
-        <div class="solution-tag">
-          <span>💡 <b>연구 보완:</b> 산술 복잡도 AC값 6 이상 보장 필터와 단일 10번대 구간 최대 3개 이하 제한 필터를 전 전략에 필수 적용하였습니다.</span>
-        </div>
-      </div>
+      <div id="reviewCritiqueList"></div>
 
       <!-- 하단 액션 버튼 -->
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn-primary" style="flex:1" onclick="switchTab('recommend'); fetchRecommend();">
-          🚀 보완된 최신 연구 알고리즘으로 AI 5게임 조합 생성하기
+        <button class="btn-primary" style="flex:1" id="btnGoNextFromReview" onclick="switchTab('next'); fetchNextStrategy();">
+          🔮 다음 회차 맞춤 전용 공략집 바로 보기
+        </button>
+        <button class="btn-secondary" onclick="switchTab('recommend'); fetchRecommend();">
+          🚀 AI 5게임 조합 생성하기
         </button>
       </div>
     </div>
   </div>
 
-  <!-- 탭: 1253회 전용 공략집 -->
+  <!-- 탭: 다음 회차 전용 공략집 (매주 자동 갱신) -->
   <div id="tab-next" style="display:none">
-    <div class="panel" >
+    <div class="panel">
       <div class="panel-header">
-        <div class="panel-title" style="color:var(--accent-cyan);font-size:1.15rem">
-          🔮 제1253회 (다음 주) 맞춤 전용 필승 공략집 & 타겟 5게임
+        <div class="panel-title" id="nextPanelTitle" style="color:var(--accent-cyan);font-size:1.15rem">
+          🔮 다음 회차 맞춤 전용 필승 공략집 & 타겟 5게임
         </div>
-        <button class="btn-secondary" onclick="fetchNextStrategy()">🔄 1253회 분석 갱신</button>
+        <button class="btn-secondary" id="btnRefreshNext" onclick="fetchNextStrategy(true)">🔄 다음 회차 분석 갱신</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px">
-        1252회의 특수 패턴(5색 올컬러 출현, 연번 0쌍 침묵, 총합 156 고번호 강세)을 기반으로 역산출한 다음 회차 핵심 대응 시나리오입니다.
+      <p id="nextSummaryDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px">
+        최신 추첨 회차의 패턴(색상 분포, 연번, 총합, 이월/단짝수)을 실시간 역산출한 다음 회차 핵심 대응 시나리오입니다.
       </p>
 
       <div class="review-highlight-grid" id="nextInsightsGrid"></div>
 
       <div class="panel-header" style="margin-top:16px;margin-bottom:8px">
-        <div class="panel-title" style="font-size:0.95rem;color:var(--accent-gold)">
-          🎯 1253회 시나리오별 최적화 5게임 추천
+        <div class="panel-title" id="nextGamesTitle" style="font-size:0.95rem;color:var(--accent-gold)">
+          🎯 다음 회차 시나리오별 최적화 5게임 추천
         </div>
       </div>
       <div id="nextGamesList"></div>
@@ -1198,8 +1149,8 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         </div>
         <div class="review-hl-card">
           <div class="review-hl-title">📐 구간 섀넌 엔트로피</div>
-          <div class="review-hl-val" style="color:#ff9f1c" id="precEntropyVal">2.252</div>
-          <div class="review-hl-sub">1252회 올컬러 최대 분산 → 1253회 40번대 멸구간(1.9) 수렴</div>
+          <div class="review-hl-val" style="color:#ff9f1c" id="precEntropyVal">-</div>
+          <div class="review-hl-sub" id="precEntropySub">최신 회차 구간 분산도 기반 다음 회차 멸구간/반등 수렴 예측</div>
         </div>
         <div class="review-hl-card">
           <div class="review-hl-title">💰 군집 회피(Solo Jackpot)</div>
@@ -1501,17 +1452,17 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         <div class="panel-title">📱 내 복권 장부 & QR 자동 채점기</div>
         <button class="btn-secondary" onclick="loadReceiptFromRecommend()">AI 추천 5게임 불러오기</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
-        동행복권 영수증의 QR URL을 붙여넣거나, 구매한 번호를 입력하면 최신 회차(1252회)와 대조하여 당첨 결과와 손익을 즉시 계산합니다.
+      <p id="receiptGuideDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        동행복권 영수증의 QR URL을 붙여넣거나, 구매한 번호를 입력하면 최신 회차와 대조하여 당첨 결과와 손익을 즉시 계산합니다.
       </p>
 
       <div style="margin-bottom:10px">
-        <textarea id="receiptInputText" class="form-input" style="width:100%;height:70px;text-align:left;font-family:monospace;font-size:0.8rem" placeholder="예: http://m.dhlottery.co.kr/qr.do?method=winQr&v=1252m091923283344...&#10;또는 6개 번호 5줄 직접 입력"></textarea>
+        <textarea id="receiptInputText" class="form-input" style="width:100%;height:70px;text-align:left;font-family:monospace;font-size:0.8rem" placeholder="예: http://m.dhlottery.co.kr/qr.do?method=winQr&v=...&#10;또는 6개 번호 5줄 직접 입력"></textarea>
       </div>
 
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn-primary" style="flex:1" onclick="checkReceiptNow()">📱 영수증 자동 채점하기</button>
-        <button class="btn-secondary" onclick="fill1252SampleReceipt()">1252회 샘플 넣기</button>
+        <button class="btn-secondary" id="btnSampleReceipt" onclick="fillLatestSampleReceipt()">최신회차 샘플 넣기</button>
       </div>
 
       <div id="receiptResultContainer" style="display:none">
@@ -1547,7 +1498,7 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
     <div class="panel">
       <div class="panel-header">
         <div class="panel-title">🩺 내 번호 100점 만점 종합 정밀 진단기</div>
-        <span style="font-size:0.75rem;color:var(--text-muted)">1252회 빅데이터 기반 7대 당첨 필터 대조</span>
+        <span id="diagRoundBadge" style="font-size:0.75rem;color:var(--text-muted)">최신 빅데이터 기반 7대 당첨 필터 대조</span>
       </div>
       <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
         구매하려는 6개 번호를 입력하거나 추천 조합을 넣어보세요. 수학적 황금 비율(AC값, 동끝수, 삼분할, 합계, 연번 등)을 진단합니다.
@@ -1560,7 +1511,7 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         <input type="number" id="diag4" class="form-input" style="width:48px" placeholder="4" min="1" max="45">
         <input type="number" id="diag5" class="form-input" style="width:48px" placeholder="5" min="1" max="45">
         <input type="number" id="diag6" class="form-input" style="width:48px" placeholder="6" min="1" max="45">
-        <button class="btn-secondary" onclick="fillDiagnoseFrom1252()">1252회 번호 채우기</button>
+        <button class="btn-secondary" id="btnFillLatestDiag" onclick="fillDiagnoseFromLatest()">최신회차 번호 채우기</button>
         <button class="btn-secondary" onclick="fillDiagnoseRandom()">무작위 번호</button>
       </div>
 
@@ -1658,6 +1609,7 @@ let currentStats = null;
 let currentMockStats = null;
 let currentPairData = null;
 let currentNextData = null;
+let latestRoundData = null;
 let currentGames = [];
 let selectedPairBall = 23;
 let customFixed = new Set();
@@ -1716,8 +1668,12 @@ async function loadLatestAndStats() {
     }
     renderCustomBallGrid();
 
-    // 1. 최신 회차 배너 UI
+    // 1. 최신 회차 배너 UI & 전체 회차 라벨 자동 갱신
     if (latestRes && latestRes.round) {
+      latestRoundData = latestRes;
+      applyDynamicRoundLabels(latestRes);
+      loadLatestReview();
+
       $('latestRoundTitle').textContent = `제 ${latestRes.round} 회 당첨번호`;
       $('latestRoundDate').textContent = latestRes.date ? `(${latestRes.date} 추첨)` : '';
       $('inputMockRound').value = latestRes.round;
@@ -2043,14 +1999,86 @@ function selectPairBall(num) {
   });
 }
 
-// 1252회 번호 자동 채우기
-function fillDiagnoseFrom1252() {
-  const nums = [9, 19, 23, 28, 33, 44];
+// 🔄 최신/다음 회차 라벨 전체 동적 갱신
+function applyDynamicRoundLabels(latest) {
+  if (!latest || !latest.round) return;
+  const r = Number(latest.round);
+  const nextR = r + 1;
+
+  if ($('tabBtnReview')) $('tabBtnReview').textContent = `🧐 ${r}회 심층 복기`;
+  if ($('tabBtnNext')) $('tabBtnNext').textContent = `🔮 ${nextR}회 전용 공략집`;
+  if ($('btnGoNextFromReview')) $('btnGoNextFromReview').textContent = `🔮 제${nextR}회 맞춤 전용 공략집 바로 보기`;
+  if ($('nextPanelTitle')) $('nextPanelTitle').textContent = `🔮 제${nextR}회 (다음 주) 맞춤 전용 필승 공략집 & 타겟 5게임`;
+  if ($('btnRefreshNext')) $('btnRefreshNext').textContent = `🔄 ${nextR}회 분석 갱신`;
+  if ($('nextGamesTitle')) $('nextGamesTitle').textContent = `🎯 제${nextR}회 시나리오별 최적화 5게임 추천`;
+  if ($('receiptGuideDesc')) $('receiptGuideDesc').textContent = `동행복권 영수증의 QR URL을 붙여넣거나, 구매한 번호를 입력하면 최신 회차(${r}회)와 대조하여 당첨 결과와 손익을 즉시 계산합니다.`;
+  if ($('btnSampleReceipt')) $('btnSampleReceipt').textContent = `${r}회 샘플 넣기`;
+  if ($('diagRoundBadge')) $('diagRoundBadge').textContent = `${r}회 빅데이터 기반 7대 당첨 필터 대조`;
+  if ($('btnFillLatestDiag')) $('btnFillLatestDiag').textContent = `${r}회 번호 채우기`;
+  if ($('inputMockRound')) $('inputMockRound').placeholder = `회차(${r})`;
+}
+
+// 📊 최신 회차 심층 복기 & 오답 노트 동적 로드
+async function loadLatestReview() {
+  try {
+    const res = await fetch('/api/lotto/review/latest');
+    const data = await res.json();
+    if (!data || !data.round) return;
+
+    if ($('reviewPanelTitle')) {
+      $('reviewPanelTitle').textContent = `📊 제${data.round}회 (${data.date || '최신'}) 결과 심층 복기 및 차세대 연구 보고서`;
+    }
+
+    const hlGrid = $('reviewHighlightsGrid');
+    if (hlGrid && Array.isArray(data.highlights)) {
+      hlGrid.innerHTML = '';
+      data.highlights.forEach(h => {
+        const card = document.createElement('div');
+        card.className = 'review-hl-card';
+        card.innerHTML = `
+          <div class="review-hl-title">${h.title}</div>
+          <div class="review-hl-val" style="color:${h.color || 'var(--accent-pink)'}">${h.val}</div>
+          <div class="review-hl-sub">${h.sub}</div>
+        `;
+        hlGrid.appendChild(card);
+      });
+    }
+
+    const critList = $('reviewCritiqueList');
+    if (critList && Array.isArray(data.critique)) {
+      critList.innerHTML = '';
+      data.critique.forEach((c, idx) => {
+        const card = document.createElement('div');
+        card.className = 'critique-card';
+        card.innerHTML = `
+          <div class="critique-header">
+            <span class="critique-title">${c.title}</span>
+            <span style="font-size:0.75rem;color:#f87171;font-weight:700">핵심 분석 #${idx + 1}</span>
+          </div>
+          <div class="critique-desc">${c.description}</div>
+          <div class="solution-tag">
+            <span>💡 <b>다음 회차 반영:</b> ${c.solution}</span>
+          </div>
+        `;
+        critList.appendChild(card);
+      });
+    }
+  } catch (e) {
+    console.warn('최신 심층 복기 로드 오류:', e);
+  }
+}
+
+// 최신 회차 번호 자동 채우기
+function fillDiagnoseFromLatest() {
+  const nums = (latestRoundData && Array.isArray(latestRoundData.nums) && latestRoundData.nums.length === 6)
+    ? latestRoundData.nums
+    : [9, 19, 23, 28, 33, 44];
   nums.forEach((n, idx) => {
     $('diag' + (idx + 1)).value = n;
   });
   runDiagnosis();
 }
+function fillDiagnoseFrom1252() { fillDiagnoseFromLatest(); }
 
 // 무작위 번호 자동 채우기
 function fillDiagnoseRandom() {
@@ -2116,16 +2144,28 @@ async function runDiagnosis() {
   }
 }
 
-// 🔮 1253회 맞춤 전용 공략 시나리오 로드
-async function fetchNextStrategy() {
+// 🔮 다음 회차(최신+1) 자동 갱신 맞춤 전용 공략 시나리오 로드
+async function fetchNextStrategy(force = false) {
   const container = $('nextGamesList');
   const insightsContainer = $('nextInsightsGrid');
-  if (container) container.innerHTML = `<div style="text-align:center;padding:16px;color:#888"><span class="loading-spinner"></span> 1252회 빅데이터 기반 1253회 타겟 전략 산출 중...</div>`;
+  const nextLabel = latestRoundData?.round ? `제${latestRoundData.round + 1}회` : '다음 회차';
+  if (container) container.innerHTML = `<div style="text-align:center;padding:16px;color:var(--text-muted)"><span class="loading-spinner"></span> 최신 빅데이터 기반 ${nextLabel} 타겟 전략 산출 중...</div>`;
 
   try {
     const res = await fetch('/api/lotto/next-strategy');
     const data = await res.json();
     currentNextData = data;
+
+    // 회차 타이틀 및 요약 설명 실시간 갱신
+    if (data.targetRound) {
+      if ($('tabBtnNext')) $('tabBtnNext').textContent = `🔮 ${data.targetRound}회 전용 공략집`;
+      if ($('nextPanelTitle')) $('nextPanelTitle').textContent = `🔮 제${data.targetRound}회 (다음 주) 맞춤 전용 필승 공략집 & 타겟 5게임`;
+      if ($('btnRefreshNext')) $('btnRefreshNext').textContent = `🔄 ${data.targetRound}회 분석 갱신`;
+      if ($('nextGamesTitle')) $('nextGamesTitle').textContent = `🎯 제${data.targetRound}회 시나리오별 최적화 5게임 추천`;
+    }
+    if (data.summaryDesc && $('nextSummaryDesc')) {
+      $('nextSummaryDesc').textContent = data.summaryDesc;
+    }
 
     // 핵심 인사이트 3개 렌더링
     if (insightsContainer) {
@@ -2141,7 +2181,7 @@ async function fetchNextStrategy() {
       });
     }
 
-    // 1253회 5게임 렌더링
+    // 다음 회차 5게임 렌더링
     if (container) {
       container.innerHTML = '';
       data.games.forEach(g => {
@@ -2173,7 +2213,7 @@ async function fetchNextStrategy() {
       });
     }
   } catch (e) {
-    if (container) container.innerHTML = `<div style="color:#f87171;text-align:center">1253회 전략 로드 실패: ${e.message}</div>`;
+    if (container) container.innerHTML = `<div style="color:#f87171;text-align:center">다음 회차 전략 로드 실패: ${e.message}</div>`;
   }
 }
 
@@ -2378,10 +2418,19 @@ function loadReceiptFromRecommend() {
   checkReceiptNow();
 }
 
-function fill1252SampleReceipt() {
-  $('receiptInputText').value = `http://m.dhlottery.co.kr/qr.do?method=winQr&v=1252m091923283344m010518232728m021116253435m141819294045m091923283343`;
+function fillLatestSampleReceipt() {
+  const r = latestRoundData?.round || 1252;
+  const nums = (latestRoundData && Array.isArray(latestRoundData.nums) && latestRoundData.nums.length === 6)
+    ? latestRoundData.nums
+    : [9, 19, 23, 28, 33, 44];
+  const bonus = latestRoundData?.bonus || 43;
+  const pad = n => String(n).padStart(2, '0');
+  const winStr = nums.map(pad).join('');
+  const secondStr = [...nums.slice(0, 5), bonus].sort((a, b) => a - b).map(pad).join('');
+  $('receiptInputText').value = `http://m.dhlottery.co.kr/qr.do?method=winQr&v=${r}m${winStr}m010518232728m021116253435m141819294045m${secondStr}`;
   checkReceiptNow();
 }
+function fill1252SampleReceipt() { fillLatestSampleReceipt(); }
 
 // 동기화 버튼
 async function syncData() {
@@ -2389,9 +2438,13 @@ async function syncData() {
   if (btn) btn.textContent = '동기화 중...';
   try {
     await fetch('/api/lotto/sync', { method: 'POST' });
+    currentNextData = null;
+    currentPrecisionData = null;
     await loadLatestAndStats();
     await fetchRecommend();
-    alert('최신 회차 및 모의번호 연구 통계 데이터가 실시간으로 동기화되었습니다!');
+    await fetchNextStrategy(true);
+    const nextR = latestRoundData?.round ? latestRoundData.round + 1 : '다음';
+    alert(`최신 회차(제${latestRoundData?.round || ''}회) 및 제${nextR}회 전용 공략집이 실시간으로 동기화되었습니다!`);
   } catch (e) {
     alert('동기화 오류: ' + e.message);
   } finally {
@@ -2614,7 +2667,10 @@ async function fetchPrecisionData(force = false) {
       $('precTopTripletVal').textContent = `[${data.topTriplets[0].nums.join(', ')}] (${data.topTriplets[0].count}회)`;
     }
     if ($('precEntropyVal')) {
-      $('precEntropyVal').textContent = data.latestEntropy || '2.252';
+      $('precEntropyVal').textContent = data.latestEntropy || '-';
+    }
+    if ($('precEntropySub') && data.entropySummary) {
+      $('precEntropySub').textContent = data.entropySummary;
     }
 
     // 2. 삼총사 TOP 6 카드 렌더링

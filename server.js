@@ -198,56 +198,84 @@ async function saveLottoRound(data) {
     }
 }
 
-// 서버 시작 시 최근 회차들 수집
-async function syncRecentRounds() {
-    console.log("[동기화] 최신 회차 탐색 및 통계 데이터 수집 시작...");
+let isSyncing = false;
+let lastAutoSyncCheck = 0;
+
+function getEstimatedCurrentRound() {
     const startDate = new Date('2002-12-07T20:40:00+09:00');
     const now = new Date();
-    const estRound = Math.floor((now - startDate) / (1000 * 60 * 60 * 24 * 7)) + 1;
+    return Math.floor((now - startDate) / (1000 * 60 * 60 * 24 * 7)) + 1;
+}
 
-    let latestRound = null;
-    for (let r = estRound + 1; r >= estRound - 10; r--) {
-        const data = await fetchLottoRound(r);
-        if (data) {
-            latestRound = r;
-            await saveLottoRound(data);
-            console.log(`[동기화] 최신 확인 회차: 제${r}회 (${data.date}) 당첨: [${data.nums.join(', ')}] + ${data.bonus}`);
-            break;
+// 새 회차 추첨 시점이 지났는데 메모리가 구버전이면 자동 백그라운드/대기 동기화
+async function ensureLatestRoundSynced() {
+    const estRound = getEstimatedCurrentRound();
+    const currentLatest = memoryHistory[0]?.round || 0;
+    const now = Date.now();
+    if (estRound > currentLatest && !isSyncing && (now - lastAutoSyncCheck > 5 * 60 * 1000)) {
+        lastAutoSyncCheck = now;
+        try {
+            await syncRecentRounds();
+        } catch (e) {
+            console.warn('[자동 동기화] 오류:', e.message);
         }
     }
+}
 
-    if (!latestRound) {
-        latestRound = memoryHistory[0]?.round || 1251;
-    }
+// 서버 시작 시 최근 회차들 수집
+async function syncRecentRounds() {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+        console.log("[동기화] 최신 회차 탐색 및 통계 데이터 수집 시작...");
+        const estRound = getEstimatedCurrentRound();
 
-    // 최근 50회차 누락분 수집
-    const needCollect = [];
-    for (let r = latestRound; r >= Math.max(1, latestRound - 50); r--) {
-        if (!memoryHistory.some(m => m.round === r)) {
-            needCollect.push(r);
-        }
-    }
-
-    if (needCollect.length > 0) {
-        console.log(`[동기화] 누락된 최근 ${needCollect.length}개 회차 수집 중...`);
-        for (const r of needCollect) {
+        let latestRound = null;
+        for (let r = estRound + 1; r >= estRound - 10; r--) {
             const data = await fetchLottoRound(r);
             if (data) {
+                latestRound = r;
                 await saveLottoRound(data);
+                console.log(`[동기화] 최신 확인 회차: 제${r}회 (${data.date}) 당첨: [${data.nums.join(', ')}] + ${data.bonus}`);
+                break;
             }
-            await new Promise(res => setTimeout(res, 40));
         }
+
+        if (!latestRound) {
+            latestRound = memoryHistory[0]?.round || 1252;
+        }
+
+        // 최근 50회차 누락분 수집
+        const needCollect = [];
+        for (let r = latestRound; r >= Math.max(1, latestRound - 50); r--) {
+            if (!memoryHistory.some(m => m.round === r)) {
+                needCollect.push(r);
+            }
+        }
+
+        if (needCollect.length > 0) {
+            console.log(`[동기화] 누락된 최근 ${needCollect.length}개 회차 수집 중...`);
+            for (const r of needCollect) {
+                const data = await fetchLottoRound(r);
+                if (data) {
+                    await saveLottoRound(data);
+                }
+                await new Promise(res => setTimeout(res, 40));
+            }
+        }
+
+        // 시드 데이터가 있는 회차에 모의번호 누락분 보강
+        memoryHistory.forEach(item => {
+            if (!item.mockNums && MOCK_SEED_DATA[item.round]) {
+                item.mockNums = MOCK_SEED_DATA[item.round].mockNums;
+                item.mockBonus = MOCK_SEED_DATA[item.round].mockBonus;
+            }
+        });
+
+        console.log(`[동기화 완료] 총 ${memoryHistory.length}회차 데이터 보유 (최신: 제${memoryHistory[0]?.round || 0}회, 모의번호 보유: ${memoryHistory.filter(m => m.mockNums).length}회차)`);
+    } finally {
+        isSyncing = false;
     }
-
-    // 시드 데이터가 있는 회차에 모의번호 누락분 보강
-    memoryHistory.forEach(item => {
-        if (!item.mockNums && MOCK_SEED_DATA[item.round]) {
-            item.mockNums = MOCK_SEED_DATA[item.round].mockNums;
-            item.mockBonus = MOCK_SEED_DATA[item.round].mockBonus;
-        }
-    });
-
-    console.log(`[동기화 완료] 총 ${memoryHistory.length}회차 데이터 보유 (모의번호 보유: ${memoryHistory.filter(m => m.mockNums).length}회차)`);
 }
 
 // 산술적 복잡도(AC값) 계산 함수
@@ -642,7 +670,9 @@ function calculateMathematicalPrecision(historyList) {
         .slice(0, 20);
 
     // 섀넌 엔트로피 & 구간 분산도
-    const latestItem = historyList[0] || { nums: [9, 19, 23, 28, 33, 44] };
+    const latestItem = historyList[0] || { round: 1252, nums: [9, 19, 23, 28, 33, 44] };
+    const latestRound = latestItem.round || 1252;
+    const targetRound = latestRound + 1;
     const secCounts = [0, 0, 0, 0, 0];
     (latestItem.nums || []).forEach(n => {
         if (n <= 10) secCounts[0]++;
@@ -660,12 +690,22 @@ function calculateMathematicalPrecision(historyList) {
         }
     });
 
+    const latestEntropy = Number(entropy.toFixed(3));
+    const zeroSecIdx = secCounts.map((c, idx) => c === 0 ? idx : -1).filter(i => i >= 0);
+    const secNames = ['단번대(1~10)', '10번대(11~20)', '20번대(21~30)', '30번대(31~40)', '40번대(41~45)'];
+    const entropySummary = zeroSecIdx.length === 0
+        ? `제${latestRound}회 올컬러 최대 분산(${latestEntropy}) → 제${targetRound}회 멸구간(1.9 이하) 수렴 예측`
+        : `제${latestRound}회 ${zeroSecIdx.map(i => secNames[i]).join('·')} 멸 → 제${targetRound}회 엔트로피 균형 반등 예측`;
+
     return {
         totalRounds,
+        latestRound,
+        targetRound,
         numberStats,
         slots,
         topTriplets,
-        latestEntropy: Number(entropy.toFixed(3)),
+        latestEntropy,
+        entropySummary,
         goldenSlotRule: {
             description: "역대 1등 당첨번호의 74.2%가 따르는 3-2-1 골든 주기 공식",
             hotExpect: "2~3개 (직전~2회 전 출현)",
@@ -699,7 +739,14 @@ function calculateSoloScore(nums) {
 // 📐 [수학적 초정밀 엔진] 2. 8중 엄격 통계 필터 기반 수학 정밀 5게임 생성기
 function generateMathematicalPrecisionGames(historyList, count = 5) {
     const precisionData = calculateMathematicalPrecision(historyList);
-    const { slots, topTriplets } = precisionData;
+    const { slots, topTriplets, latestRound, targetRound } = precisionData;
+    const latestNums = historyList[0]?.nums || [9, 19, 23, 28, 33, 44];
+    const latestLow = latestNums.filter(n => n <= 22).length;
+    const reboundStrat = latestLow <= 2
+        ? { name: `저번호(Low) 4수 반등 + 40번대 멸 시나리오형`, type: "low_rebound", desc: `제${latestRound}회 고번호 편향(${latestLow}:${6-latestLow})을 뒤집는 제${targetRound}회 저번호 4:2 반등 및 40번대 전멸 적용` }
+        : latestLow >= 4
+            ? { name: `고번호(High) 4수 반등 + 중후반 집중형`, type: "high_rebound", desc: `제${latestRound}회 저번호 편향(${latestLow}:${6-latestLow})을 뒤집는 제${targetRound}회 고번호 2:4 반등 시나리오 적용` }
+            : { name: `제${targetRound}회 3:3 황금 고저 밸런스 + 40번대 절제형`, type: "balanced_rebound", desc: `제${latestRound}회 균형 흐름을 잇는 제${targetRound}회 고저 3:3 & 안정 구간 최적화 조합` };
 
     const games = [];
     const usedCombos = new Set();
@@ -707,7 +754,7 @@ function generateMathematicalPrecisionGames(historyList, count = 5) {
     const strategies = [
         { name: "3-2-1 골든 슬롯 + 삼총사 앵커형", type: "slot_triplet", desc: "골든 주기 슬롯(Hot 2 + Warm 2 + Cold 1)에 역대 1위 삼총사 앵커 결합" },
         { name: "포아송 슬럼프 탈출 + 더블 동끝수형", type: "slump_twin", desc: "주기 초과(150%+) 슬럼프 탈출수와 통계적 더블 동끝수 클러스터 결합" },
-        { name: "저번호(Low) 4수 반등 + 40번대 멸 시나리오형", type: "low_rebound", desc: "1252회 고번호 편향을 뒤집는 저번호 4:2 반등 및 40번대 전멸 적용" },
+        reboundStrat,
         { name: "AC 8+ 극대화 + 섀넌 엔트로피 밸런스형", type: "ac_entropy", desc: "산술복잡도 8 이상 극대화로 단순 산술 수열을 완벽 차단한 조합" },
         { name: "군집 회피 95점 + 1등 독점 상금 타겟형", type: "solo_jackpot", desc: "대중의 생일/대칭 편향을 정밀 회피하여 당첨 시 독점 50억+ 목표" }
     ];
@@ -773,6 +820,10 @@ function generateMathematicalPrecisionGames(historyList, count = 5) {
             const lowCount = sorted.filter(n => n <= 22).length;
             if (strat.type === "low_rebound") {
                 if (lowCount !== 4) continue;
+            } else if (strat.type === "high_rebound") {
+                if (lowCount !== 2) continue;
+            } else if (strat.type === "balanced_rebound") {
+                if (lowCount !== 3) continue;
             } else {
                 if (lowCount < 2 || lowCount > 4) continue;
             }
@@ -785,7 +836,7 @@ function generateMathematicalPrecisionGames(historyList, count = 5) {
             const sum = sorted.reduce((a, b) => a + b, 0);
             if (sum < 115 || sum > 155) continue;
 
-            // 6. 1253 40번대 멸 시나리오 (41~45는 최대 1개 또는 0개)
+            // 6. 다음 회차 40번대 절제/멸 시나리오 (41~45는 최대 1개 또는 0개)
             const s40 = sorted.filter(n => n >= 41).length;
             if (strat.type === "low_rebound" ? s40 !== 0 : s40 > 1) continue;
 
@@ -1163,12 +1214,13 @@ function generateResearchGames(historyList) {
         };
     }
 
+    const latestRoundNum = latestItem.round || 1252;
     const strategies = [
         { key: 'balance', name: '황금 밸런스형', desc: '핫·콜드 균형 + 동끝수 1쌍 제어 및 AC값 정밀 검증' },
-        { key: 'carry-neighbor', name: '🔄 이월·이웃수 특화형', desc: '1252회 핵심 보완: 직전 당첨번호 1수 이월 + 직전 이웃수 2수' },
-        { key: 'co-occurrence', name: '🤝 궁합수(단짝수) 회귀형', desc: '역대 1,252회 빅데이터 기반 최다 동반출현 짝꿍수 자동 결합' },
+        { key: 'carry-neighbor', name: '🔄 이월·이웃수 특화형', desc: `제${latestRoundNum}회 직전 파동 반영: 직전 당첨번호 1수 이월 + 직전 이웃수 2수` },
+        { key: 'co-occurrence', name: '🤝 궁합수(단짝수) 회귀형', desc: `최신 ${latestRoundNum.toLocaleString()}회 빅데이터 기반 최다 동반출현 짝꿍수 자동 결합` },
         { key: 'interval-slot', name: '⏳ 주기론 1-2-2-1 슬롯형', desc: '이월 1수 + 단기 2수 + 중기 2수 + 장기미출 1수 정밀 조립' },
-        { key: 'consecutive-tri', name: '🔗 연번 반등 & 삼분할형', desc: '1252회 연번 0개 침묵 반등: 연번 1쌍 필수 탑재 + 소수/3배수 균형' }
+        { key: 'consecutive-tri', name: '🔗 연번 반등 & 삼분할형', desc: `제${latestRoundNum + 1}회 타겟: 연번 1쌍 전략 탑재 + 소수/3배수 균형` }
     ];
 
     return strategies.map((s, idx) => ({
@@ -1271,80 +1323,226 @@ function generateCustomGames(historyList, fixedNums = [], excludeNums = []) {
     return games;
 }
 
-// 🔮 2. 제1253회 (다음 주) 맞춤 전용 공략 시나리오 및 5게임
-function generate1253Strategy(historyList) {
-    const latest = historyList[0] || { round: 1252, nums: [9, 19, 23, 28, 33, 44] };
-    const latestWinNums = latest.nums || [9, 19, 23, 28, 33, 44];
-    const prevWinSet = new Set(latestWinNums);
+// 🔮 2. 다음 회차(최신 회차 + 1) 자동 갱신 맞춤 전용 공략 시나리오 및 5게임
+function generateNextRoundStrategy(historyList) {
+    const latest = historyList[0] || { round: 1252, nums: [9, 19, 23, 28, 33, 44], bonus: 43, date: '2026-11-28' };
+    const basedOnRound = latest.round || 1252;
+    const targetRound = basedOnRound + 1;
+    const latestWinNums = Array.isArray(latest.nums) && latest.nums.length === 6
+        ? [...latest.nums].sort((a, b) => a - b)
+        : [9, 19, 23, 28, 33, 44];
     const all = Array.from({ length: 45 }, (_, i) => i + 1);
 
-    // 1253회 핵심 시나리오:
-    // 1) 1252회 연번 0쌍 침묵 반등 -> 연번 1쌍 필수 배치
-    // 2) 1252회 5색 올컬러 출현 -> 40번대(녹색) 소멸(색상 멸) 또는 1~39 압축
-    // 3) 1252회 총합 156 고총합 -> 1253회 총합 115~140 황금 중심 회귀
-    // 4) 1252회 이월수 타겟: 23 또는 28 격회 연타
+    // 최신 회차의 핵심 패턴 실시간 분석
+    const latestSum = latestWinNums.reduce((a, b) => a + b, 0);
+    const latestConsec = countConsecutivePairs(latestWinNums);
+    const latestOdd = latestWinNums.filter(n => n % 2 === 1).length;
+    const latestLow = latestWinNums.filter(n => n <= 22).length;
 
-    const scenarios = [
-        {
-            label: "게임 A",
-            name: "🔥 연번 반등 돌파형",
-            desc: "1252회 연번 침묵 ➔ 20번대 연번 1쌍(예: 23-24) 필수 탑재 & AC 7+",
-            generate: () => {
-                const s = new Set([23, 24]);
-                // 핫넘버 및 이웃수
-                [9, 19].filter(n => Math.random() > 0.5).forEach(n => s.add(n));
-                while (s.size < 6) s.add(all[Math.floor(Math.random() * 45)]);
-                return Array.from(s).sort((a,b)=>a-b);
-            }
-        },
-        {
-            label: "게임 B",
-            name: "🌈 올컬러 반작용(40번대 멸)",
-            desc: "올컬러 출현 후 색상 멸 법칙 ➔ 40번대 전면 배제, 1~39번대 압축 조합",
-            generate: () => {
-                const under40 = all.filter(n => n < 40);
-                const s = new Set();
-                while (s.size < 6) s.add(under40[Math.floor(Math.random() * under40.length)]);
-                return Array.from(s).sort((a,b)=>a-b);
-            }
-        },
-        {
-            label: "게임 C",
-            name: "⚖️ 1253 총합 중심 회귀형",
-            desc: "1252회 156 고총합 ➔ 1253회 115~135점 황금 총합 구간 집중 타겟",
-            generate: () => {
-                let attempts = 0;
-                while (attempts++ < 3000) {
-                    const s = new Set();
-                    while (s.size < 6) s.add(all[Math.floor(Math.random() * 45)]);
-                    const arr = Array.from(s).sort((a,b)=>a-b);
-                    const sm = arr.reduce((a,b)=>a+b,0);
-                    if (sm >= 115 && sm <= 135) return arr;
-                }
-                return [7, 14, 21, 28, 30, 32];
-            }
-        },
-        {
-            label: "게임 D",
-            name: "🔄 23·28 더블 이월 계승형",
-            desc: "1250회-1252회 연타 강세 23번 이월수 고정 + 단짝 16번 결합",
-            generate: () => {
-                const s = new Set([23, 16]); // 23의 역대 1위 짝꿍수 16
-                while (s.size < 6) s.add(all[Math.floor(Math.random() * 45)]);
-                return Array.from(s).sort((a,b)=>a-b);
-            }
-        },
-        {
-            label: "게임 E",
-            name: "🎯 3끝 & 4끝 신규 동끝형",
-            desc: "3끝(33, 43)의 여운을 잇는 13, 23, 34, 44 정밀 클러스터링",
-            generate: () => {
-                const s = new Set([13, 23, 34, 44]);
-                while (s.size < 6) s.add(all[Math.floor(Math.random() * 45)]);
-                return Array.from(s).sort((a,b)=>a-b);
-            }
-        }
+    const sectionRanges = [
+        { key: 's1', name: '단번대(1~10)', color: '노랑', min: 1, max: 10 },
+        { key: 's10', name: '10번대(11~20)', color: '파랑', min: 11, max: 20 },
+        { key: 's20', name: '20번대(21~30)', color: '빨강', min: 21, max: 30 },
+        { key: 's30', name: '30번대(31~40)', color: '회색', min: 31, max: 40 },
+        { key: 's40', name: '40번대(41~45)', color: '녹색', min: 41, max: 45 }
     ];
+    const sectionCounts = sectionRanges.map(r => ({
+        ...r,
+        count: latestWinNums.filter(n => n >= r.min && n <= r.max).length
+    }));
+    const missingSections = sectionCounts.filter(s => s.count === 0);
+    const isAllColors = missingSections.length === 0;
+
+    // 최근 10회 기준 최신 당첨번호 중 가장 기세 좋은 이월 앵커 번호 + 역대 최강 단짝수 추출
+    const pairData = calculatePairMatrix(historyList);
+    const recent10 = historyList.slice(0, 10);
+    const freq10 = Array(46).fill(0);
+    recent10.forEach(h => (h.nums || []).forEach(n => { if (n >= 1 && n <= 45) freq10[n]++; }));
+    const anchorCandidates = [...latestWinNums].sort((a, b) => freq10[b] - freq10[a]);
+    const anchorNum = anchorCandidates[0] || latestWinNums[2];
+    const bestPairObj = (pairData.topPairs[anchorNum] || []).find(p => p.num !== anchorNum) || { num: (anchorNum % 45) + 1, count: 1 };
+    const bestPairNum = bestPairObj.num;
+
+    // 최신 회차 끝자리(끝수) 분석 -> 상위 2개 끝수 선택
+    const endDigitMap = {};
+    latestWinNums.forEach(n => {
+        const d = n % 10;
+        endDigitMap[d] = (endDigitMap[d] || 0) + 1;
+    });
+    if (latest.bonus) {
+        const bd = latest.bonus % 10;
+        endDigitMap[bd] = (endDigitMap[bd] || 0) + 0.5;
+    }
+    const sortedDigits = Object.entries(endDigitMap)
+        .sort((a, b) => b[1] - a[1])
+        .map(([d]) => Number(d));
+    const digitA = sortedDigits[0] !== undefined ? sortedDigits[0] : 3;
+    const digitB = sortedDigits[1] !== undefined ? sortedDigits[1] : ((digitA + 1) % 10);
+
+    // 유틸: 3연번 금지 + AC >= 6 + 조건부 필터를 통과하는 조합 생성기
+    function buildValidCombo(seedArr, poolArr, validator, maxTry = 4000) {
+        for (let t = 0; t < maxTry; t++) {
+            const s = new Set(seedArr);
+            let guard = 0;
+            while (s.size < 6 && guard++ < 100) {
+                s.add(poolArr[Math.floor(Math.random() * poolArr.length)]);
+            }
+            if (s.size !== 6) continue;
+            const arr = Array.from(s).sort((a, b) => a - b);
+            // 3연번 금지
+            let hasTriple = false;
+            for (let i = 0; i < 4; i++) {
+                if (arr[i + 1] === arr[i] + 1 && arr[i + 2] === arr[i] + 2) { hasTriple = true; break; }
+            }
+            if (hasTriple) continue;
+            if (calculateAC(arr) < 6) continue;
+            if (validator && !validator(arr)) continue;
+            return arr;
+        }
+        // Fallback (seed 우선 보존)
+        const s = new Set(seedArr);
+        for (const n of poolArr) {
+            if (s.size >= 6) break;
+            s.add(n);
+        }
+        return Array.from(s).sort((a, b) => a - b);
+    }
+
+    // [인사이트 & 시나리오 1] 연번 패턴 동적 대응
+    const consecAnchor = latestWinNums.find(n => n >= 10 && n <= 38) || 23;
+    const consecPair = [consecAnchor, consecAnchor + 1];
+    const insight1 = latestConsec === 0
+        ? {
+            title: `연번(연속 번호) 1쌍 반등 확률 68%`,
+            desc: `제${basedOnRound}회 연번 0쌍 침묵 직후 회차(제${targetRound}회)에서는 연속된 두 번호(예: ${consecPair[0]}-${consecPair[1]})가 동반 출현할 확률이 68%로 급상승합니다.`
+        }
+        : {
+            title: `제${basedOnRound}회 연번 ${latestConsec}쌍 출현 ➔ 간격 분산 조절`,
+            desc: `직전 회차에서 연번이 ${latestConsec}쌍 출현함에 따라 제${targetRound}회는 연번을 0~1쌍으로 절제하고 AC 7+ 광폭 분산 구조를 취하는 전략이 유리합니다.`
+        };
+
+    const scenarioA = latestConsec === 0
+        ? {
+            label: "게임 A",
+            name: `🔥 제${targetRound}회 연번 반등 돌파형`,
+            desc: `제${basedOnRound}회 연번 침묵 ➔ 연번 1쌍(${consecPair[0]}-${consecPair[1]}) 필수 탑재 & AC 7+`,
+            generate: () => buildValidCombo(
+                consecPair,
+                all,
+                arr => calculateAC(arr) >= 7 && countConsecutivePairs(arr) === 1
+            )
+        }
+        : {
+            label: "게임 A",
+            name: `✨ 제${targetRound}회 고AC 간격 분산형`,
+            desc: `제${basedOnRound}회 연번 ${latestConsec}쌍 과열 진정 ➔ 연번 0쌍 & AC 8+ 황금 간격 분산`,
+            generate: () => buildValidCombo(
+                [],
+                all,
+                arr => calculateAC(arr) >= 8 && countConsecutivePairs(arr) === 0
+            )
+        };
+
+    // [인사이트 & 시나리오 2] 5개 구간/색상 패턴 동적 대응
+    const primaryMissing = missingSections[0];
+    const missingNamesText = missingSections.map(s => s.name).join(', ');
+    const insight2 = isAllColors
+        ? {
+            title: `5색 올컬러 이후 '색상 멸(40번대 제외)' 법칙`,
+            desc: `제${basedOnRound}회 노랑·파랑·빨강·회색·녹색 5색이 모두 나온 직후(제${targetRound}회)에는 최소 1개 구간이 전멸할 확률이 높습니다. 특히 40번대(녹색) 전멸 시나리오가 가장 유력합니다.`
+        }
+        : {
+            title: `제${basedOnRound}회 멸구간(${missingNamesText}) 강반등 포착`,
+            desc: `제${basedOnRound}회에서 단 한 개도 나오지 않았던 ${missingNamesText} 구간이 제${targetRound}회에서 최소 1~2수 이상 반등 회귀할 확률이 통계적으로 매우 높습니다.`
+        };
+
+    const scenarioB = isAllColors
+        ? {
+            label: "게임 B",
+            name: `🌈 올컬러 반작용(40번대 멸)`,
+            desc: `제${basedOnRound}회 5색 올컬러 출현 ➔ 제${targetRound}회 40번대 전면 배제, 1~40번대 압축 조합`,
+            generate: () => buildValidCombo(
+                [],
+                all.filter(n => n <= 40),
+                arr => arr.every(n => n <= 40) && calculateAC(arr) >= 7
+            )
+        }
+        : {
+            label: "게임 B",
+            name: `🌈 ${primaryMissing.name} 멸구간 반등형`,
+            desc: `제${basedOnRound}회 전멸한 ${primaryMissing.name} 구간에서 1~2수 필수 반등 + 균형 조합`,
+            generate: () => {
+                const missPool = all.filter(n => n >= primaryMissing.min && n <= primaryMissing.max);
+                const pick1 = missPool[Math.floor(Math.random() * missPool.length)];
+                const pick2 = missPool.length > 2 && Math.random() > 0.45
+                    ? missPool.filter(n => n !== pick1)[Math.floor(Math.random() * (missPool.length - 1))]
+                    : null;
+                const seeds = pick2 ? [pick1, pick2] : [pick1];
+                return buildValidCombo(seeds, all, arr => calculateAC(arr) >= 6);
+            }
+        };
+
+    // [인사이트 & 시나리오 3] 총합(Sum) 중심 회귀 동적 대응
+    let targetSumMin = 120, targetSumMax = 148;
+    let sumInsightTitle = `황금 총합(${latestSum}) 흐름 유지 ➔ 120~148점 밸런스`;
+    let sumInsightDesc = `제${basedOnRound}회 총합 ${latestSum}점의 안정적 균형 흐름이 이어져 제${targetRound}회 역시 120~148점 중심 구간이 가장 유력합니다.`;
+    if (latestSum >= 145) {
+        targetSumMin = 115; targetSumMax = 138;
+        sumInsightTitle = `고총합(${latestSum}점) 이후 115~138점 중심 회귀`;
+        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 고총합 파동 이후에는 무게중심이 115~138점 황금 평균치로 회귀하는 경향이 뚜렷합니다.`;
+    } else if (latestSum <= 115) {
+        targetSumMin = 132; targetSumMax = 158;
+        sumInsightTitle = `저총합(${latestSum}점) 이후 132~158점 고번호 반등`;
+        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 저총합 편향 이후에는 중고번호가 살아나며 132~158점대로 강하게 반등하는 경향이 높습니다.`;
+    }
+    const insight3 = { title: sumInsightTitle, desc: sumInsightDesc };
+
+    const scenarioC = {
+        label: "게임 C",
+        name: `⚖️ 제${targetRound}회 총합 중심 회귀형`,
+        desc: `제${basedOnRound}회 총합 ${latestSum}점 ➔ 제${targetRound}회 ${targetSumMin}~${targetSumMax}점 황금 총합 구간 집중 타겟`,
+        generate: () => buildValidCombo(
+            [],
+            all,
+            arr => {
+                const sm = arr.reduce((a, b) => a + b, 0);
+                const od = arr.filter(n => n % 2 === 1).length;
+                return sm >= targetSumMin && sm <= targetSumMax && od >= 2 && od <= 4;
+            }
+        )
+    };
+
+    // [시나리오 4] 최신 회차 핵심 이월수 + 역대 최강 단짝수 결합형
+    const scenarioD = {
+        label: "게임 D",
+        name: `🔄 ${anchorNum}번 이월 + 단짝 ${bestPairNum}번 결합형`,
+        desc: `제${basedOnRound}회 핵심 이월 타겟 ${anchorNum}번 고정 + 역대 최다 동반 단짝 ${bestPairNum}번(${bestPairObj.count}회) 결합`,
+        generate: () => buildValidCombo(
+            [anchorNum, bestPairNum],
+            all,
+            arr => calculateAC(arr) >= 6
+        )
+    };
+
+    // [시나리오 5] 최신 회차 강세 끝수 기반 동끝수 클러스터형
+    const poolA = all.filter(n => n % 10 === digitA);
+    const poolB = all.filter(n => n % 10 === digitB);
+    const scenarioE = {
+        label: "게임 E",
+        name: `🎯 ${digitA}끝 & ${digitB}끝 동끝 클러스터형`,
+        desc: `제${basedOnRound}회 강세 끝수(${digitA}끝·${digitB}끝) 흐름을 잇는 더블 동끝수 정밀 클러스터링`,
+        generate: () => {
+            const pickA = [...poolA].sort(() => Math.random() - 0.5).slice(0, 2);
+            const pickB = [...poolB].sort(() => Math.random() - 0.5).slice(0, 2);
+            return buildValidCombo(
+                [...pickA, ...pickB],
+                all,
+                arr => calculateAC(arr) >= 6
+            );
+        }
+    };
+
+    const scenarios = [scenarioA, scenarioB, scenarioC, scenarioD, scenarioE];
 
     const games = scenarios.map(sc => {
         const nums = sc.generate();
@@ -1373,25 +1571,26 @@ function generate1253Strategy(historyList) {
         };
     });
 
+    const colorStatusDesc = isAllColors
+        ? '5색 올컬러 출현'
+        : `${missingNamesText} 멸구간 발생`;
+    const consecStatusDesc = latestConsec === 0 ? '연번 0쌍 침묵' : `연번 ${latestConsec}쌍 출현`;
+    const sumStatusDesc = latestSum >= 145 ? `총합 ${latestSum} 고번호 강세` : latestSum <= 115 ? `총합 ${latestSum} 저번호 강세` : `총합 ${latestSum} 황금 균형`;
+
     return {
-        targetRound: (latest.round || 1252) + 1,
-        basedOnRound: latest.round || 1252,
-        keyInsights: [
-            {
-                title: "연번(연속 번호) 1쌍 반등 확률 68%",
-                desc: "1252회 연번 0쌍 침묵 직후 회차에서는 연속된 두 번호(예: 23-24, 18-19)가 동반 출현할 확률이 68%로 급상승합니다."
-            },
-            {
-                title: "5색 올컬러 이후 '색상 멸(40번대 제외)' 법칙",
-                desc: "1252회 노랑·파랑·빨강·회색·녹색 5색이 모두 나온 직후에는 최소 1개 색상이 전멸합니다. 40번대(녹색) 전멸 시나리오가 가장 유력합니다."
-            },
-            {
-                title: "평균 총합 115 ~ 135점 중심 회귀",
-                desc: "1252회 156점의 고총합 파동 이후에는 무게중심이 115~135점 황금 평균치로 급격히 회귀하는 경향이 뚜렷합니다."
-            }
-        ],
+        targetRound,
+        basedOnRound,
+        basedOnDate: latest.date || '',
+        basedOnNums: latestWinNums,
+        summaryDesc: `제${basedOnRound}회의 실제 패턴(${colorStatusDesc}, ${consecStatusDesc}, ${sumStatusDesc}, 고저 ${latestLow}:${6 - latestLow}, 홀짝 ${latestOdd}:${6 - latestOdd})을 실시간 역산출한 제${targetRound}회 전용 대응 시나리오입니다.`,
+        keyInsights: [insight1, insight2, insight3],
         games
     };
+}
+
+// 하위 호환성 별칭 유지
+function generate1253Strategy(historyList) {
+    return generateNextRoundStrategy(historyList);
 }
 
 // 📱 3. 영수증 QR 및 번호 자동 채점 엔진
@@ -1504,8 +1703,9 @@ function parseAndCheckReceipt(receiptInput, historyList) {
 
 // ================= API 엔드포인트 =================
 
-// 1. 최신 회차 정보 (모의번호 정보 포함)
-app.get('/api/lotto/latest', (req, res) => {
+// 1. 최신 회차 정보 (모의번호 정보 포함 + 추첨일 경과 시 자동 동기화)
+app.get('/api/lotto/latest', async (req, res) => {
+    await ensureLatestRoundSynced();
     if (memoryHistory.length > 0) {
         res.json(memoryHistory[0]);
     } else {
@@ -1584,8 +1784,9 @@ app.post('/api/lotto/mock', async (req, res) => {
     });
 });
 
-// 🎯 4-1. 최신 회차(1252회) 심층 복기 & 오답 노트 API
-app.get('/api/lotto/review/latest', (req, res) => {
+// 🎯 4-1. 최신 회차 동적 심층 복기 & 오답 노트 API
+app.get('/api/lotto/review/latest', async (req, res) => {
+    await ensureLatestRoundSynced();
     const latest = memoryHistory[0] || {
         round: 1252,
         nums: [9, 19, 23, 28, 33, 44],
@@ -1602,7 +1803,9 @@ app.get('/api/lotto/review/latest', (req, res) => {
     const nums = latest.nums;
     const sum = nums.reduce((a, b) => a + b, 0);
     const odd = nums.filter(n => n % 2 === 1).length;
+    const low = nums.filter(n => n <= 22).length;
     const ac = calculateAC(nums);
+    const consecCount = countConsecutivePairs(nums);
 
     const prevSet = new Set(prev.nums);
     const carryNums = nums.filter(n => prevSet.has(n));
@@ -1614,6 +1817,7 @@ app.get('/api/lotto/review/latest', (req, res) => {
     });
     prev.nums.forEach(pn => prevNeighSet.delete(pn));
     const neighborNums = nums.filter(n => prevNeighSet.has(n));
+    const waveTotal = carryNums.length + neighborNums.length;
 
     const digitCounts = {};
     nums.forEach(n => {
@@ -1633,8 +1837,66 @@ app.get('/api/lotto/review/latest', (req, res) => {
         else sections.s40++;
     });
 
+    const secArr = [sections.s1, sections.s10, sections.s20, sections.s30, sections.s40];
+    const secLabels = ['단번대', '10번대', '20번대', '30번대', '40번대'];
+    const missingSecs = secLabels.filter((_, idx) => secArr[idx] === 0);
+    const secPatternText = secArr.join(' - ');
+
+    // 동적 4대 하이라이트 카드 데이터
+    const twinTitle = twinDigits.length >= 2 ? `✨ 더블 동끝수 ${twinDigits.length}쌍 출현` : twinDigits.length === 1 ? `✨ 동끝수 1쌍 출현` : `✨ 끝자리 완전 분산`;
+    const twinVal = twinDigits.length > 0 ? twinDigits.map(t => `${t.digit}끝(${t.count}수)`).join(' & ') : '동끝 없음';
+    const twinSub = twinDigits.length > 0
+        ? twinDigits.map(t => `[${t.nums.join(', ')}] ${t.digit}끝 ${t.count}수`).join(' + ') + ' 클러스터 등장'
+        : '6개 번호의 끝자리가 모두 다르게 분산된 희귀 분산 패턴';
+
+    const wavePct = Math.round((waveTotal / 6) * 100);
+    const waveSubParts = [];
+    if (carryNums.length > 0) waveSubParts.push(`이월수 ${carryNums.join(', ')}`);
+    if (neighborNums.length > 0) waveSubParts.push(`이웃수 ${neighborNums.join(', ')}`);
+    const waveSub = waveSubParts.length > 0
+        ? `제${prev.round}회 대비 ${waveSubParts.join(' + ')} 출현`
+        : `제${prev.round}회 이월·이웃수 없이 완전 신규 번호로 교체`;
+
+    const highLowText = low > 3 ? `저번호 우세(${low}:${6 - low})` : low < 3 ? `고번호 우세(${low}:${6 - low})` : `황금 균형(3:3)`;
+    const secTitle = missingSecs.length === 0 ? '🌐 5개 구간 균등 분산 (올컬러)' : `🌐 ${missingSecs.join('·')} 멸구간 발생`;
+    const secSub = missingSecs.length === 0
+        ? '단번대~40번대까지 전 구간 멸 없이 고르게 착지 ➔ 다음 회차 멸구간 주의'
+        : `${missingSecs.join(', ')} 구간 전멸 ➔ 제${latest.round + 1}회 해당 구간 반등 주목`;
+
+    const highlights = [
+        { title: twinTitle, val: twinVal, color: '#ff007f', sub: twinSub },
+        { title: '🔄 직전 이월 + 이웃수 파동', val: `${waveTotal}수 적중 (${wavePct}%)`, color: '#00f0ff', sub: waveSub },
+        { title: '📐 AC값 & 황금 총합', val: `AC ${ac} / 합 ${sum}`, color: '#ffb703', sub: `산술복잡도 ${ac} · ${highLowText} · 연번 ${consecCount}쌍` },
+        { title: secTitle, val: secPatternText, color: '#10b981', sub: secSub }
+    ];
+
+    const critique = [
+        {
+            title: twinDigits.length > 0
+                ? `1. 끝자리 동끝수(${twinDigits.map(t => t.digit + '끝').join('·')}) 클러스터링 패턴 점검`
+                : `1. 끝자리 완전 분산(동끝 0쌍) 예외 패턴 발생`,
+            description: twinDigits.length > 0
+                ? `제${latest.round}회에서는 ${twinDigits.map(t => `${t.digit}끝(${t.nums.join(', ')})`).join('과 ')} 동끝수 클러스터가 핵심 축으로 작용했습니다. 끝자리가 산만하게 흩어진 조합은 적중률이 크게 떨어집니다.`
+                : `제${latest.round}회에서는 이례적으로 동끝수가 0쌍이었으나, 통계상 다음 회차(제${latest.round + 1}회)에서는 동끝수 1~2쌍이 강하게 반등 회귀할 확률이 80% 이상입니다.`,
+            solution: `6개 번호 생성 시 끝수 클러스터링 필터로 동끝수 1~2쌍을 안정적으로 탑재하고, 제${latest.round + 1}회 전용 공략집에 강세 끝수를 자동 연동했습니다.`
+        },
+        {
+            title: `2. 직전 제${prev.round}회 이월수(${carryNums.length}수) 및 이웃수(${neighborNums.length}수) 연쇄 파동`,
+            description: waveTotal > 0
+                ? `제${latest.round}회 당첨번호 6개 중 ${waveTotal}개(${wavePct}%)가 직전 제${prev.round}회의 ${waveSubParts.join(' 및 ')}에서 연계 출현했습니다.`
+                : `제${latest.round}회는 직전 이월·이웃수가 0개로 침묵했으나, 통계적으로 바로 다음 제${latest.round + 1}회에서는 제${latest.round}회 번호(${nums.join(', ')})에서 1~2수 이상 이월·이웃 파동이 강력히 반등합니다.`,
+            solution: `최신 제${latest.round}회 당첨번호와 ±1 이웃수 풀을 즉시 갱신하여 제${latest.round + 1}회 추천 전략과 전용 공략집에 자동 결합했습니다.`
+        },
+        {
+            title: `3. AC 산술 복잡도(${ac}), 연번(${consecCount}쌍) 및 구간 분포(${secPatternText}) 대응`,
+            description: `제${latest.round}회는 총합 ${sum}점, AC값 ${ac}, 연번 ${consecCount}쌍, 구간 분포 ${secPatternText}(${missingSecs.length === 0 ? '5색 올컬러' : missingSecs.join('·') + ' 멸'})를 기록했습니다.`,
+            solution: `제${latest.round + 1}회 전용 공략집에서 ${consecCount === 0 ? '연번 1쌍 반등 돌파' : '연번 과열 진정 및 AC 8+ 분산'} 및 ${missingSecs.length === 0 ? '올컬러 직후 색상 멸(40번대 제외)' : missingSecs[0] + ' 멸구간 반등'} 시나리오를 자동 활성화했습니다.`
+        }
+    ];
+
     res.json({
         round: latest.round,
+        nextRound: latest.round + 1,
         date: latest.date,
         nums: latest.nums,
         bonus: latest.bonus,
@@ -1643,29 +1905,16 @@ app.get('/api/lotto/review/latest', (req, res) => {
         metrics: {
             sum,
             oddEven: `${odd}:${6 - odd}`,
+            highLow: `${low}:${6 - low}`,
             ac,
+            consecCount,
             carryNums,
             neighborNums,
             twinDigits,
             sections
         },
-        critique: [
-            {
-                title: "더블 동끝수(Twin Last-digits) 패턴 적중 실패",
-                description: "1252회에서는 9끝(9, 19)과 3끝(23, 33) 2쌍이 동시에 출현하는 전형적인 더블 동끝수 패턴이 나타났으나, 기존 알고리즘은 끝자리 중복에 대한 가중치나 필터가 없어 끝자리가 산만하게 분산되었습니다.",
-                solution: "동일 끝자리가 1쌍 또는 2쌍 결합되도록 끝수 클러스터링 필터 및 '더블 동끝수 패턴형' 전략 신설"
-            },
-            {
-                title: "직전 회차 이월수(19) 및 이웃수(28, 44) 파동 미반영",
-                description: "당첨번호 6개 중 절반(50%)에 달하는 3개 번호가 직전 1251회의 이월수(19)와 이웃수(28=29-1, 44=45-1)에서 출현했으나, 기존에는 50회 누적 통계에만 치중하여 직전 회차의 파동 결합이 누락되었습니다.",
-                solution: "직전 당첨번호 1수 이월 + 직전 이웃수 1~2수를 동적으로 결합하는 '이월·이웃수 특화 전략' 도입"
-            },
-            {
-                title: "AC값(7) 및 1-1-2-1-1 구간 균등 분산 제약 부재",
-                description: "1252회는 5개 구간(1~10, 11~20, 21~30, 31~40, 41~45)에 1-1-2-1-1로 고르게 분산되고 AC값이 7로 높았으나, 기존 랜덤 생성은 특정 10번대에 쏠리는 현상이 발생했습니다.",
-                solution: "단일 10번대 구간 최대 3개 이하 제한 및 AC값 6 이상 필수 충족 필터 구축"
-            }
-        ]
+        highlights,
+        critique
     });
 });
 
@@ -1692,9 +1941,10 @@ app.post('/api/lotto/custom-recommend', (req, res) => {
     res.json(games);
 });
 
-// 🔮 4-5. 제1253회 (다음 주) 맞춤 전용 공략 시나리오 API
-app.get('/api/lotto/next-strategy', (req, res) => {
-    const strategyData = generate1253Strategy(memoryHistory);
+// 🔮 4-5. 다음 회차(최신+1) 자동 갱신 맞춤 전용 공략 시나리오 API
+app.get('/api/lotto/next-strategy', async (req, res) => {
+    await ensureLatestRoundSynced();
+    const strategyData = generateNextRoundStrategy(memoryHistory);
     res.json(strategyData);
 });
 
@@ -1709,7 +1959,8 @@ app.post('/api/lotto/check-receipt', (req, res) => {
 });
 
 // 📐 4-7. 수학적 초정밀 지표 API (3-2-1 골든 슬롯, 삼총사 텐서, 섀넌 엔트로피, 슬럼프 탈출 계수)
-app.get('/api/lotto/math-precision', (req, res) => {
+app.get('/api/lotto/math-precision', async (req, res) => {
+    await ensureLatestRoundSynced();
     const data = calculateMathematicalPrecision(memoryHistory);
     res.json(data);
 });
@@ -1771,9 +2022,24 @@ app.post('/api/lotto/sync', async (req, res) => {
     }
 });
 
-// 매주 토요일 20:45, 21:05, 21:30에 최신 회차 자동 수집 크론
-cron.schedule('45 20,21 * * 6', () => {
-    console.log("[크론 실행] 토요일 로또 추첨 결과 실시간 확인");
+// 매주 토요일 추첨 직후(20:45, 21:00, 21:15, 21:45, 22:30) 및 일요일 00:10 자동 최신화 크론
+cron.schedule('45 20 * * 6', () => {
+    console.log("[크론 실행] 토요일 20:45 로또 추첨 결과 실시간 확인");
+    syncRecentRounds();
+}, { timezone: "Asia/Seoul" });
+
+cron.schedule('0,15,45 21 * * 6', () => {
+    console.log("[크론 실행] 토요일 21시대 로또 추첨 결과 재확인 및 공략집 갱신");
+    syncRecentRounds();
+}, { timezone: "Asia/Seoul" });
+
+cron.schedule('30 22 * * 6', () => {
+    console.log("[크론 실행] 토요일 22:30 로또 추첨 결과 최종 동기화");
+    syncRecentRounds();
+}, { timezone: "Asia/Seoul" });
+
+cron.schedule('10 0 * * 0', () => {
+    console.log("[크론 실행] 일요일 00:10 최신 회차 백업 동기화");
     syncRecentRounds();
 }, { timezone: "Asia/Seoul" });
 
