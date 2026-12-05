@@ -1140,7 +1140,7 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         <div class="review-hl-card">
           <div class="review-hl-title">⏳ 3-2-1 골든 슬롯 배분</div>
           <div class="review-hl-val" style="color:#ff5d8f" id="precSlotVal">2 - 2 - 1 - 1</div>
-          <div class="review-hl-sub">Hot 2~3 / Warm 1~2 / Cold 1~2 / Frozen 0~1 황금 주기 배분</div>
+          <div class="review-hl-sub" id="precSlotSub">Hot 2~3 / Warm 1~2 / Cold 1~2 / Frozen 0~1 황금 주기 + 콜드 빅뱅 보완</div>
         </div>
         <div class="review-hl-card">
           <div class="review-hl-title">🔺 역대 1위 삼총사 앵커</div>
@@ -1253,6 +1253,33 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         </div>
         <div class="hc-list" id="coldBalls"></div>
       </div>
+    </div>
+
+    <!-- 📌 직전 회차 패인 반영 & 신규 변칙 패턴 심층 연구자료 -->
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header">
+        <div class="panel-title" id="researchRetroTitle" style="color:var(--accent-pink)">
+          📌 직전 회차 패인 반영 & 심층 변칙 통계 연구자료
+        </div>
+        <span class="badge" style="background:#ff5d8f;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.74rem;font-weight:700">알고리즘 자동 반영됨</span>
+      </div>
+      <p id="researchRetroDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
+        직전 회차에서 기존 모델이 놓쳤던 패턴(장기 미출수 폭발, 변칙 홀짝 1:5, 멸구간+3수 밀집, 연번 연속 침묵)을 최근 50회 실측 통계로 정량화하여 연구자료와 추천 엔진에 영구 반영했습니다.
+      </p>
+
+      <!-- 최근 50회 4대 변칙 패턴 실측 통계 -->
+      <div class="review-highlight-grid" id="researchRetroStatsGrid" style="margin-bottom:14px"></div>
+
+      <!-- 직전 회차 번호별 추첨 당시 미출현 주기 분해 -->
+      <div style="margin-bottom:14px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--card-border);background:var(--card-bg)">
+        <div style="font-size:0.84rem;font-weight:700;color:var(--text-main);margin-bottom:8px" id="retroBreakdownTitle">
+          🧊 직전 회차 당첨번호 추첨 당시 미출현 주기(Gap) 역산출
+        </div>
+        <div id="retroNumBreakdownRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+      </div>
+
+      <!-- 직전 회차 패인 -> 연구/알고리즘 보완 카드 -->
+      <div id="researchLessonsList"></div>
     </div>
 
     <!-- 1~45번 전체 빈도 히트맵 -->
@@ -1760,6 +1787,11 @@ async function loadLatestAndStats() {
         `;
         hmGrid.appendChild(item);
       });
+
+      // 2-2. 직전 회차 패인 반영 심층 연구자료 렌더링
+      if (statsRes.retrospective) {
+        renderRetrospectiveResearch(statsRes.retrospective);
+      }
     }
 
     // 3. 🎯 모의번호 전문 연구실 데이터 UI 렌더링
@@ -1773,6 +1805,104 @@ async function loadLatestAndStats() {
 }
 
 // 모의번호 연구실 렌더링
+function renderRetrospectiveResearch(retro) {
+  if (!retro) return;
+  if ($('researchRetroTitle')) {
+    $('researchRetroTitle').textContent = `📌 제${retro.round}회 패인 반영 & 심층 변칙 통계 연구자료`;
+  }
+  if ($('retroBreakdownTitle')) {
+    $('retroBreakdownTitle').textContent = `🧊 제${retro.round}회 당첨번호 추첨 직전 미출현 주기(Gap) 역산출 — [${retro.slotSummary}]`;
+  }
+
+  const grid = $('researchRetroStatsGrid');
+  if (grid && retro.recent50Lessons) {
+    const r50 = retro.recent50Lessons;
+    const cards = [
+      {
+        title: '🧊 콜드·동면 빅뱅 (7회+ 미출 3수+)',
+        val: `${r50.coldBigBangRate}% (${r50.coldBigBangRounds}회)`,
+        color: '#a06cd5',
+        sub: `제${retro.round}회 실제: Frozen ${retro.slotCounts.frozen} + Cold ${retro.slotCounts.cold} (Hot ${retro.slotCounts.hot})`
+      },
+      {
+        title: '⚖️ 변칙 홀짝 (1:5 / 5:1) 실측 출현율',
+        val: `${r50.skewedOddEvenRate}% (${r50.skewedRounds}회)`,
+        color: '#ff5d8f',
+        sub: `최근 ${r50.sampleRounds}회 기준 · 제${retro.round}회 실제 홀짝 ${retro.oddCount}:${retro.evenCount} (${retro.skewedDirection})`
+      },
+      {
+        title: '🎯 단일 10번대 3수+ 밀집 출현율',
+        val: `${r50.cluster3Rate}% (${r50.cluster3Rounds}회)`,
+        color: '#4cc9f0',
+        sub: retro.clusterSections.length > 0
+          ? `제${retro.round}회 ${retro.clusterSections.map(c => `${c.name} ${c.count}수`).join(', ')} 집중`
+          : `제${retro.round}회 구간 쏠림 없이 분산`
+      },
+      {
+        title: '🔗 연번 침묵 스트릭 & 직후 반등률',
+        val: `${retro.consecDroughtStreak}연속 0 / 반등 ${r50.consecAfterDroughtRate}%`,
+        color: '#ff9f1c',
+        sub: retro.consecDroughtStreak >= 2
+          ? `2회 이상 연속 침묵 ➔ 제${retro.nextRound}회 연번 반등 임계 압력 극대화`
+          : `연번 침묵 직후 실제 반등 적중 ${r50.consecReboundHits}/${r50.consecDroughtCases}회`
+      }
+    ];
+    grid.innerHTML = '';
+    cards.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'review-hl-card';
+      el.innerHTML = `
+        <div class="review-hl-title">${c.title}</div>
+        <div class="review-hl-val" style="color:${c.color}">${c.val}</div>
+        <div class="review-hl-sub">${c.sub}</div>
+      `;
+      grid.appendChild(el);
+    });
+  }
+
+  const bdRow = $('retroNumBreakdownRow');
+  if (bdRow && Array.isArray(retro.numBreakdown)) {
+    bdRow.innerHTML = '';
+    const slotStyle = {
+      hot: { bg: '#ff5d8f', label: 'Hot' },
+      warm: { bg: '#4cc9f0', label: 'Warm' },
+      cold: { bg: '#ff9f1c', label: 'Cold' },
+      frozen: { bg: '#a06cd5', label: 'Frozen' }
+    };
+    retro.numBreakdown.forEach(b => {
+      const st = slotStyle[b.slot] || slotStyle.warm;
+      const chip = document.createElement('div');
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;border:1.5px solid var(--card-border);background:var(--bg);font-size:0.78rem;';
+      chip.innerHTML = `
+        <span class="small-ball ${ballColor(b.num)}" style="width:26px;height:26px;font-size:0.8rem">${b.num}</span>
+        <span><b>${b.gap === 0 ? '이월(0)' : b.gap + '회 미출'}</b></span>
+        <span style="background:${st.bg};color:#fff;padding:2px 6px;border-radius:8px;font-size:0.68rem;font-weight:700">${st.label}</span>
+      `;
+      bdRow.appendChild(chip);
+    });
+  }
+
+  const lsList = $('researchLessonsList');
+  if (lsList && Array.isArray(retro.lessons)) {
+    lsList.innerHTML = '';
+    retro.lessons.forEach((ls, idx) => {
+      const card = document.createElement('div');
+      card.className = 'critique-card';
+      card.innerHTML = `
+        <div class="critique-header">
+          <span class="critique-title">${idx + 1}. [${ls.tag}] ${ls.title}</span>
+          <span style="font-size:0.74rem;color:#ff5d8f;font-weight:700">연구 반영 #${idx + 1}</span>
+        </div>
+        <div class="critique-desc"><b>아쉬웠던 점:</b> ${ls.miss}</div>
+        <div class="solution-tag">
+          <span>💡 <b>연구자료 & 엔진 보완:</b> ${ls.fix}</span>
+        </div>
+      `;
+      lsList.appendChild(card);
+    });
+  }
+}
+
 function renderMockLaboratory(data) {
   // 핵심 카드
   $('mockStatAvgMatch').textContent = `${data.avgMatchCount}개`;
@@ -2662,6 +2792,9 @@ async function fetchPrecisionData(force = false) {
     // 1. 핵심 지표 렌더링
     if ($('precSlotVal') && data.slots) {
       $('precSlotVal').textContent = `${data.slots.hot.length} / ${data.slots.warm.length} / ${data.slots.cold.length} / ${data.slots.frozen.length}`;
+    }
+    if ($('precSlotSub') && data.retrospective) {
+      $('precSlotSub').textContent = `제${data.retrospective.round}회 실제 출현: ${data.retrospective.slotSummary} (콜드 빅뱅 보완 탑재)`;
     }
     if ($('precTopTripletVal') && data.topTriplets && data.topTriplets.length > 0) {
       $('precTopTripletVal').textContent = `[${data.topTriplets[0].nums.join(', ')}] (${data.topTriplets[0].count}회)`;
