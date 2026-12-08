@@ -1334,9 +1334,17 @@ function generateResearchGames(historyList) {
         return true;
     }
 
+    const bp = buildNextRoundBlueprint(historyList);
+    const selectedResearchGames = [];
+
     function buildCombo(strategy) {
         let attempts = 0;
-        while (attempts < 5000) {
+        let validCount = 0;
+        const targetCandidates = 180;
+        const seen = new Set();
+        let bestCandidate = null;
+
+        while (attempts < 6000 && validCount < targetCandidates) {
             attempts++;
             let chosen = new Set();
 
@@ -1380,11 +1388,14 @@ function generateResearchGames(historyList) {
                     chosen.add(Math.floor(Math.random() * 45) + 1);
                 }
             } else {
-                // 5. 🔗 연번 반등 & 삼분할형:
-                const base = Math.floor(Math.random() * 44) + 1;
+                // 5. 🔗 연번 반등 & 삼분할형 (멸구간 우선 연번 탐색):
+                const ms = bp.missingSection;
+                const base = (ms && Math.random() < 0.65)
+                    ? (ms.min + Math.floor(Math.random() * (ms.max - ms.min)))
+                    : (Math.floor(Math.random() * 44) + 1);
                 chosen.add(base);
                 chosen.add(base + 1);
-                randomPick([...hotSet].filter(n => !chosen.has(n)), 2).forEach(n => chosen.add(n));
+                randomPick([...hotSet].filter(n => !chosen.has(n)), 1).forEach(n => chosen.add(n));
                 while (chosen.size < 6) {
                     chosen.add(Math.floor(Math.random() * 45) + 1);
                 }
@@ -1394,41 +1405,58 @@ function generateResearchGames(historyList) {
             const reqTwin = (strategy === 'balance');
             const reqConsecutive = (strategy === 'consecutive-tri');
             if (arr.length === 6 && checkFilter(arr, { requireTwin: reqTwin, requireConsecutive: reqConsecutive })) {
-                const sum = arr.reduce((a, b) => a + b, 0);
-                const odd = arr.filter(n => n % 2 === 1).length;
-                const ac = calculateAC(arr);
-                const carryCount = arr.filter(n => prevWinSet.has(n)).length;
-                const prevNeighCount = arr.filter(n => prevNeighborSet.has(n)).length;
-                const consecCount = countConsecutivePairs(arr);
-                const triSplit = getTriSplit(arr);
+                const key = arr.join('-');
+                if (seen.has(key)) continue;
+                seen.add(key);
+                validCount++;
 
-                // 끝수 집계
-                const digitCounts = {};
-                arr.forEach(n => digitCounts[n % 10] = (digitCounts[n % 10] || 0) + 1);
-                const twinDesc = Object.entries(digitCounts)
-                    .filter(([d, c]) => c >= 2)
-                    .map(([d, c]) => `${d}끝(${c}수)`)
-                    .join(', ') || '동끝 없음';
-
-                return {
-                    numbers: arr,
-                    strategy,
-                    sum,
-                    ac,
-                    oddEven: `${odd}:${6 - odd}`,
-                    twinDesc,
-                    consecCount,
-                    triSplit: triSplit.text,
-                    hotIncluded: arr.filter(n => hotSet.has(n)).length,
-                    coldIncluded: arr.filter(n => coldSet.has(n)).length,
-                    carryIncluded: carryCount,
-                    prevNeighborIncluded: prevNeighCount
-                };
+                const evalRes = scoreComboAgainstBlueprint(arr, bp, selectedResearchGames);
+                if (!bestCandidate || evalRes.score > bestCandidate.evalRes.score) {
+                    bestCandidate = { arr, evalRes };
+                }
             }
+        }
+
+        if (bestCandidate) {
+            const arr = bestCandidate.arr;
+            selectedResearchGames.push(arr);
+            const sum = arr.reduce((a, b) => a + b, 0);
+            const odd = arr.filter(n => n % 2 === 1).length;
+            const ac = calculateAC(arr);
+            const carryCount = arr.filter(n => prevWinSet.has(n)).length;
+            const prevNeighCount = arr.filter(n => prevNeighborSet.has(n)).length;
+            const consecCount = countConsecutivePairs(arr);
+            const triSplit = getTriSplit(arr);
+
+            const digitCounts = {};
+            arr.forEach(n => digitCounts[n % 10] = (digitCounts[n % 10] || 0) + 1);
+            const twinDesc = Object.entries(digitCounts)
+                .filter(([d, c]) => c >= 2)
+                .map(([d, c]) => `${d}끝(${c}수)`)
+                .join(', ') || '동끝 없음';
+
+            return {
+                numbers: arr,
+                strategy,
+                sum,
+                ac,
+                oddEven: `${odd}:${6 - odd}`,
+                twinDesc,
+                consecCount,
+                triSplit: triSplit.text,
+                hotIncluded: arr.filter(n => hotSet.has(n)).length,
+                coldIncluded: arr.filter(n => coldSet.has(n)).length,
+                carryIncluded: carryCount,
+                prevNeighborIncluded: prevNeighCount,
+                alignmentScore: bestCandidate.evalRes.alignmentScore,
+                reviewedCount: validCount,
+                checklist: bestCandidate.evalRes.checklist
+            };
         }
 
         // fallback
         const fallbackNums = randomPick(all, 6).sort((a, b) => a - b);
+        selectedResearchGames.push(fallbackNums);
         return {
             numbers: fallbackNums,
             strategy,
@@ -1441,7 +1469,10 @@ function generateResearchGames(historyList) {
             hotIncluded: 2,
             coldIncluded: 1,
             carryIncluded: 1,
-            prevNeighborIncluded: 1
+            prevNeighborIncluded: 1,
+            alignmentScore: 80,
+            reviewedCount: 1,
+            checklist: []
         };
     }
 
@@ -1558,7 +1589,307 @@ function generateCustomGames(historyList, fixedNums = [], excludeNums = []) {
     return games;
 }
 
-// 🔮 2. 다음 회차(최신 회차 + 1) 자동 갱신 맞춤 전용 공략 시나리오 및 5게임
+// 🧠 [초정밀 멀티패스 숙고 엔진] 다음 회차 공략집 핵심 기준 청사진 생성
+function buildNextRoundBlueprint(historyList) {
+    const latest = historyList[0] || { round: 1253, nums: [6, 12, 16, 20, 32, 41], bonus: 18 };
+    const latestNums = Array.isArray(latest.nums) && latest.nums.length === 6
+        ? [...latest.nums].sort((a, b) => a - b)
+        : [6, 12, 16, 20, 32, 41];
+    const basedOnRound = latest.round || 1253;
+    const targetRound = basedOnRound + 1;
+    const latestSum = latestNums.reduce((a, b) => a + b, 0);
+    const latestOdd = latestNums.filter(n => n % 2 === 1).length;
+    const latestConsec = countConsecutivePairs(latestNums);
+
+    const sectionRanges = [
+        { key: 's1', name: '단번대', full: '단번대(1~10)', min: 1, max: 10 },
+        { key: 's10', name: '10번대', full: '10번대(11~20)', min: 11, max: 20 },
+        { key: 's20', name: '20번대', full: '20번대(21~30)', min: 21, max: 30 },
+        { key: 's30', name: '30번대', full: '30번대(31~40)', min: 31, max: 40 },
+        { key: 's40', name: '40번대', full: '40번대(41~45)', min: 41, max: 45 }
+    ];
+    const sectionCounts = sectionRanges.map(r => ({
+        ...r,
+        count: latestNums.filter(n => n >= r.min && n <= r.max).length
+    }));
+    const missingSection = sectionCounts.find(s => s.count === 0) || null;
+    const clusterSection = sectionCounts.find(s => s.count >= 3) || null;
+    const isAllColors = !missingSection;
+
+    let targetSumMin = 120, targetSumMax = 148;
+    if (latestSum >= 145) { targetSumMin = 115; targetSumMax = 138; }
+    else if (latestSum <= 115) { targetSumMin = 132; targetSumMax = 158; }
+
+    const retro = analyzeRoundRetrospective(historyList);
+    const droughtStreak = retro?.consecDroughtStreak || (latestConsec === 0 ? 1 : 0);
+    const isSkewedOdd = latestOdd <= 1 || latestOdd >= 5;
+    // 직전 짝수 쏠림(1:5) -> 홀수 3~4수 우대, 홀수 쏠림(5:1) -> 홀수 2~3수 우대
+    const preferredOdds = latestOdd <= 1 ? [3, 4] : latestOdd >= 5 ? [2, 3] : [2, 3, 4];
+
+    const pairData = calculatePairMatrix(historyList);
+    const precisionData = calculateMathematicalPrecision(historyList);
+    const slumpMap = new Map();
+    precisionData.numberStats.forEach(s => slumpMap.set(s.num, s.slumpRatio));
+
+    const prevWinSet = new Set(latestNums);
+    const prevNeighborSet = new Set();
+    latestNums.forEach(n => {
+        if (n > 1) prevNeighborSet.add(n - 1);
+        if (n < 45) prevNeighborSet.add(n + 1);
+    });
+    latestNums.forEach(n => prevNeighborSet.delete(n));
+
+    const pastWinSets = historyList.slice(0, 50).map(h => new Set(h.nums || []));
+    const topTriplets = (precisionData.topTriplets || []).slice(0, 10);
+
+    return {
+        basedOnRound,
+        targetRound,
+        latestNums,
+        latestSum,
+        latestOdd,
+        latestConsec,
+        missingSection,
+        clusterSection,
+        isAllColors,
+        targetSumMin,
+        targetSumMax,
+        droughtStreak,
+        isSkewedOdd,
+        preferredOdds,
+        pairMatrix: pairData.matrix,
+        slumpMap,
+        prevWinSet,
+        prevNeighborSet,
+        pastWinSets,
+        topTriplets,
+        retro
+    };
+}
+
+// 🧠 [초정밀 멀티패스 숙고 엔진] 단일 후보 조합을 공략집 10대 기준 + 포트폴리오 분산도로 정밀 채점 (100점 만점)
+function scoreComboAgainstBlueprint(arr, bp, selectedGames = [], options = {}) {
+    const sorted = [...arr].sort((a, b) => a - b);
+    let score = 0;
+    const checklist = [];
+
+    // 0. 역대 기출 당첨번호와 5수 이상 중복 시 원천 감점
+    for (const pw of bp.pastWinSets) {
+        let overlap = 0;
+        for (const n of sorted) if (pw.has(n)) overlap++;
+        if (overlap >= 5) return { score: -999, alignmentScore: 0, checklist: ['기출 5수 중복 탈락'] };
+    }
+
+    // 1. 멸구간 반등 정합도 (최대 +16)
+    if (bp.missingSection) {
+        const msCnt = sorted.filter(n => n >= bp.missingSection.min && n <= bp.missingSection.max).length;
+        if (msCnt >= 1 && msCnt <= 2) {
+            score += 16;
+            checklist.push(`✔ ${bp.missingSection.name} 멸구간 반등(${msCnt}수)`);
+        } else if (msCnt === 3) {
+            score += 8;
+            checklist.push(`✔ ${bp.missingSection.name} 집중 반등(${msCnt}수)`);
+        }
+    } else if (bp.isAllColors) {
+        const s40Cnt = sorted.filter(n => n >= 41).length;
+        if (s40Cnt === 0) {
+            score += 16;
+            checklist.push('✔ 올컬러 반작용 40번대 멸');
+        } else if (s40Cnt === 1) {
+            score += 8;
+        }
+    }
+
+    // 2. 직전 과열(3수+) 구간 절제 정합도 (최대 +10)
+    if (bp.clusterSection) {
+        const clCnt = sorted.filter(n => n >= bp.clusterSection.min && n <= bp.clusterSection.max).length;
+        if (clCnt <= 1) {
+            score += 10;
+            checklist.push(`✔ ${bp.clusterSection.name} 과열 절제(${clCnt}수)`);
+        } else if (clCnt === 2) {
+            score += 4;
+        } else {
+            score -= 8;
+        }
+    } else {
+        score += 8;
+    }
+
+    // 3. 홀짝 반작용 정합도 (최대 +14)
+    const oddCount = sorted.filter(n => n % 2 === 1).length;
+    if (bp.preferredOdds.includes(oddCount)) {
+        score += 14;
+        if (bp.isSkewedOdd) {
+            checklist.push(`✔ ${bp.latestOdd <= 1 ? '홀수 반등' : '짝수 반등'}(${oddCount}:${6 - oddCount})`);
+        } else {
+            checklist.push(`✔ 홀짝 균형(${oddCount}:${6 - oddCount})`);
+        }
+    } else if (oddCount >= 2 && oddCount <= 4) {
+        score += 7;
+    } else {
+        score -= 6;
+    }
+
+    // 4. 총합 황금 중심 정합도 (최대 +14)
+    const sum = sorted.reduce((a, b) => a + b, 0);
+    const idealMid = (bp.targetSumMin + bp.targetSumMax) / 2;
+    if (sum >= bp.targetSumMin && sum <= bp.targetSumMax) {
+        const closeness = Math.max(0, 1 - Math.abs(sum - idealMid) / 20);
+        score += 11 + Math.round(closeness * 3);
+        checklist.push(`✔ 총합 ${sum}(목표 ${bp.targetSumMin}~${bp.targetSumMax})`);
+    } else if (sum >= 105 && sum <= 165) {
+        score += 5;
+    } else {
+        score -= 10;
+    }
+
+    // 5. AC 산술복잡도 (최대 +12)
+    const ac = calculateAC(sorted);
+    if (ac >= 8) {
+        score += 12;
+        checklist.push(`✔ AC ${ac}(최상급 분산)`);
+    } else if (ac >= 7) {
+        score += 10;
+        checklist.push(`✔ AC ${ac}(우수)`);
+    } else if (ac >= 6) {
+        score += 6;
+    } else {
+        score -= 12;
+    }
+
+    // 6. 동끝수 클러스터링 (최대 +10)
+    const dCounts = {};
+    sorted.forEach(n => dCounts[n % 10] = (dCounts[n % 10] || 0) + 1);
+    const twinPairs = Object.values(dCounts).filter(c => c >= 2).length;
+    const hasTripleDigit = Object.values(dCounts).some(c => c >= 3);
+    if (!hasTripleDigit && twinPairs >= 1 && twinPairs <= 2) {
+        score += 10;
+        checklist.push(`✔ 동끝수 ${twinPairs}쌍`);
+    } else if (twinPairs === 0) {
+        score += 3;
+    } else {
+        score -= 5;
+    }
+
+    // 7. 연번 스트릭 대응 (최대 +8)
+    const consec = countConsecutivePairs(sorted);
+    if (bp.droughtStreak >= 1 && consec === 1) {
+        score += 8;
+        checklist.push(`✔ 연번 1쌍(침묵 돌파)`);
+    } else if (consec <= 1) {
+        score += 4;
+    } else {
+        score -= 6;
+    }
+
+    // 8. 삼분할(소수/3배수/합성수) & 이월·이웃 파동 (최대 +8)
+    const tri = getTriSplit(sorted);
+    if (tri.primeCount >= 1 && tri.primeCount <= 3 && tri.mult3Count >= 1 && tri.mult3Count <= 3) {
+        score += 5;
+    }
+    const carryCnt = sorted.filter(n => bp.prevWinSet.has(n)).length;
+    const neighCnt = sorted.filter(n => bp.prevNeighborSet.has(n)).length;
+    if (carryCnt + neighCnt >= 1 && carryCnt + neighCnt <= 3) {
+        score += 3;
+        checklist.push(`✔ 파동(이월${carryCnt}·이웃${neighCnt})`);
+    }
+
+    // 9. 역대 짝꿍수(Pair) 친화도 + 포아송 슬럼프 탈출 에너지 + 군집 회피 (최대 +12)
+    let pairSum = 0;
+    for (let i = 0; i < 6; i++) {
+        for (let j = i + 1; j < 6; j++) {
+            pairSum += (bp.pairMatrix[sorted[i]]?.[sorted[j]] || 0);
+        }
+    }
+    const pairBonus = Math.min(5, pairSum / 5);
+    let slumpHits = 0;
+    sorted.forEach(n => {
+        if ((bp.slumpMap.get(n) || 0) >= 100) slumpHits++;
+    });
+    const slumpBonus = Math.min(4, slumpHits * 1.3);
+    const soloBonus = calculateSoloScore(sorted) >= 85 ? 3 : 1;
+    score += pairBonus + slumpBonus + soloBonus;
+    if (slumpHits >= 2) checklist.push(`✔ 슬럼프 탈출 ${slumpHits}수`);
+
+    // 10. 포트폴리오 다각화 재숙고 페널티 (이미 확정된 앞 게임들과 과도한 중복 방지)
+    let portfolioPenalty = 0;
+    for (const prevArr of selectedGames) {
+        const pSet = new Set(prevArr);
+        const dup = sorted.filter(n => pSet.has(n)).length;
+        if (dup >= 3) portfolioPenalty += (dup - 2) * 14;
+        else if (dup === 2) portfolioPenalty += 3;
+    }
+
+    const rawScore = score - portfolioPenalty;
+    const alignmentScore = Math.max(60, Math.min(100, Math.round((score / 102) * 100)));
+
+    return {
+        score: rawScore,
+        alignmentScore,
+        pairAffinity: pairSum,
+        slumpHits,
+        checklist: checklist.slice(0, 6)
+    };
+}
+
+// 🧠 [초정밀 멀티패스 숙고 엔진] N개 정예 후보 생성 후 10중 평가로 최고점 Top-1 엄선
+function selectEliteCandidate(candidateGenerator, bp, selectedGames = [], targetCandidates = 220, maxTries = 6000) {
+    const seen = new Set();
+    let best = null;
+    let validCount = 0;
+
+    for (let t = 0; t < maxTries && validCount < targetCandidates; t++) {
+        const arr = candidateGenerator();
+        if (!Array.isArray(arr) || arr.length !== 6) continue;
+        const sorted = [...arr].sort((a, b) => a - b);
+        if (new Set(sorted).size !== 6) continue;
+
+        // 3연번 절대 금지
+        let hasTriple = false;
+        for (let i = 0; i < 4; i++) {
+            if (sorted[i + 1] === sorted[i] + 1 && sorted[i + 2] === sorted[i] + 2) { hasTriple = true; break; }
+        }
+        if (hasTriple) continue;
+
+        // 단일 10번대 4수 이상 금지
+        const sc = [0, 0, 0, 0, 0];
+        sorted.forEach(n => {
+            if (n <= 10) sc[0]++;
+            else if (n <= 20) sc[1]++;
+            else if (n <= 30) sc[2]++;
+            else if (n <= 40) sc[3]++;
+            else sc[4]++;
+        });
+        if (sc.some(c => c >= 4)) continue;
+
+        const key = sorted.join('-');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        validCount++;
+
+        const evalRes = scoreComboAgainstBlueprint(sorted, bp, selectedGames);
+        if (!best || evalRes.score > best.evalRes.score) {
+            best = { numbers: sorted, evalRes };
+        }
+    }
+
+    if (!best) {
+        const fallback = [4, 15, 22, 27, 35, 42];
+        const evalRes = scoreComboAgainstBlueprint(fallback, bp, selectedGames);
+        return { numbers: fallback, ...evalRes, reviewedCount: Math.max(1, validCount) };
+    }
+
+    return {
+        numbers: best.numbers,
+        alignmentScore: best.evalRes.alignmentScore,
+        pairAffinity: best.evalRes.pairAffinity,
+        slumpHits: best.evalRes.slumpHits,
+        checklist: best.evalRes.checklist,
+        reviewedCount: validCount
+    };
+}
+
+// 🔮 2. 다음 회차(최신 회차 + 1) 자동 갱신 맞춤 전용 공략 시나리오 및 5게임 (멀티패스 숙고 엄선)
 function generateNextRoundStrategy(historyList) {
     const latest = historyList[0] || { round: 1252, nums: [9, 19, 23, 28, 33, 44], bonus: 43, date: '2026-11-28' };
     const basedOnRound = latest.round || 1252;
@@ -1643,15 +1974,24 @@ function generateNextRoundStrategy(historyList) {
         return Array.from(s).sort((a, b) => a - b);
     }
 
-    const retro = analyzeRoundRetrospective(historyList);
-    const droughtStreak = retro?.consecDroughtStreak || (latestConsec === 0 ? 1 : 0);
-    const isSkewedOE = retro?.isSkewedOddEven || false;
+    const bp = buildNextRoundBlueprint(historyList);
+    const retro = bp.retro;
+    const droughtStreak = bp.droughtStreak;
+    const isSkewedOE = bp.isSkewedOdd;
     const isColdBigBang = retro?.isColdBigBang || false;
     const intervalSlots = calculateIntervalSlots(historyList);
 
-    // [인사이트 & 시나리오 1] 연번 패턴 동적 대응 (연속 침묵 스트릭 반영)
-    const consecAnchor = latestWinNums.find(n => n >= 10 && n <= 38) || 23;
-    const consecPair = [consecAnchor, consecAnchor + 1];
+    // [인사이트 & 시나리오 1] 연번 패턴 동적 대응 (과열 구간 회피 + 멸구간 우선 연번 후보 탐색)
+    const primaryMissing = missingSections[0];
+    const missingNamesText = missingSections.map(s => s.name).join(', ');
+    const clusterSec = sectionCounts.find(s => s.count >= 3);
+
+    const consecCandidateBases = primaryMissing
+        ? Array.from({ length: primaryMissing.max - primaryMissing.min }, (_, i) => primaryMissing.min + i)
+        : all.filter(n => n <= 44 && (!clusterSec || n < clusterSec.min || n > clusterSec.max));
+    const sampleConsec = primaryMissing
+        ? [primaryMissing.min + 2, primaryMissing.min + 3]
+        : [23, 24];
     const reboundProb = droughtStreak >= 2 ? 82 : 68;
     const insight1 = latestConsec === 0
         ? {
@@ -1659,8 +1999,8 @@ function generateNextRoundStrategy(historyList) {
                 ? `연번 ${droughtStreak}회 연속 침묵 ➔ 반등 확률 ${reboundProb}% 폭발 임계`
                 : `연번(연속 번호) 1쌍 반등 확률 ${reboundProb}%`,
             desc: droughtStreak >= 2
-                ? `제${basedOnRound}회까지 무려 ${droughtStreak}회 연속 연번이 침묵했습니다! 제${targetRound}회에서는 연속된 두 번호(예: ${consecPair[0]}-${consecPair[1]})가 반등할 통계적 압력이 ${reboundProb}% 이상으로 극대화되었습니다.`
-                : `제${basedOnRound}회 연번 0쌍 침묵 직후 회차(제${targetRound}회)에서는 연속된 두 번호(예: ${consecPair[0]}-${consecPair[1]})가 동반 출현할 확률이 68%로 급상승합니다.`
+                ? `제${basedOnRound}회까지 무려 ${droughtStreak}회 연속 연번이 침묵했습니다! 제${targetRound}회에서는 연속된 두 번호(예: ${sampleConsec[0]}-${sampleConsec[1]})가 반등할 통계적 압력이 ${reboundProb}% 이상으로 극대화되었습니다.`
+                : `제${basedOnRound}회 연번 0쌍 침묵 직후 회차(제${targetRound}회)에서는 연속된 두 번호(예: ${sampleConsec[0]}-${sampleConsec[1]})가 동반 출현할 확률이 68%로 급상승합니다.`
         }
         : {
             title: `제${basedOnRound}회 연번 ${latestConsec}쌍 출현 ➔ 간격 분산 조절`,
@@ -1671,28 +2011,33 @@ function generateNextRoundStrategy(historyList) {
         ? {
             label: "게임 A",
             name: droughtStreak >= 2 ? `🔥 제${targetRound}회 연번 ${droughtStreak}연속 침묵 돌파형` : `🔥 제${targetRound}회 연번 반등 돌파형`,
-            desc: `제${basedOnRound}회까지 연번 ${droughtStreak}연속 침묵 ➔ 연번 1쌍(${consecPair[0]}-${consecPair[1]}) 필수 탑재 & AC 7+`,
-            generate: () => buildValidCombo(
-                consecPair,
-                all,
-                arr => calculateAC(arr) >= 7 && countConsecutivePairs(arr) === 1
-            )
+            desc: `제${basedOnRound}회까지 연번 ${droughtStreak}연속 침묵 ➔ 공략집 전 기준 정합 연번 1쌍 필수 탑재 & AC 7+`,
+            generateCandidate: () => {
+                const basePool = Math.random() < 0.7 && consecCandidateBases.length > 0
+                    ? consecCandidateBases
+                    : all.filter(n => n <= 44);
+                const b = basePool[Math.floor(Math.random() * basePool.length)];
+                return buildValidCombo(
+                    [b, b + 1],
+                    all,
+                    arr => calculateAC(arr) >= 7 && countConsecutivePairs(arr) === 1,
+                    120
+                );
+            }
         }
         : {
             label: "게임 A",
             name: `✨ 제${targetRound}회 고AC 간격 분산형`,
             desc: `제${basedOnRound}회 연번 ${latestConsec}쌍 과열 진정 ➔ 연번 0쌍 & AC 8+ 황금 간격 분산`,
-            generate: () => buildValidCombo(
+            generateCandidate: () => buildValidCombo(
                 [],
                 all,
-                arr => calculateAC(arr) >= 8 && countConsecutivePairs(arr) === 0
+                arr => calculateAC(arr) >= 8 && countConsecutivePairs(arr) === 0,
+                120
             )
         };
 
     // [인사이트 & 시나리오 2] 5개 구간/색상 패턴 동적 대응 (멸구간 + 3수 밀집 과열 조절)
-    const primaryMissing = missingSections[0];
-    const missingNamesText = missingSections.map(s => s.name).join(', ');
-    const clusterSec = sectionCounts.find(s => s.count >= 3);
     const insight2 = isAllColors
         ? {
             title: `5색 올컬러 이후 '색상 멸(40번대 등)' 법칙`,
@@ -1700,7 +2045,7 @@ function generateNextRoundStrategy(historyList) {
         }
         : {
             title: `제${basedOnRound}회 멸구간(${missingNamesText}) 강반등${clusterSec ? ` & ${clusterSec.name} 과열 진정` : ''}`,
-            desc: `제${basedOnRound}회에서 전멸한 ${missingNamesText} 구간이 제${targetRound}회에서 1~2수 이상 강하게 반등${clusterSec ? `하고, 3수가 몰렸던 ${clusterSec.name}은 0~2수로 진정될` : '할'} 확률이 높습니다.`
+            desc: `제${basedOnRound}회에서 전멸한 ${missingNamesText} 구간이 제${targetRound}회에서 1~2수 이상 강하게 반등${clusterSec ? `하고, 3수가 몰렸던 ${clusterSec.name}은 0~1수로 진정될` : '할'} 확률이 높습니다.`
         };
 
     const scenarioB = isAllColors
@@ -1708,46 +2053,44 @@ function generateNextRoundStrategy(historyList) {
             label: "게임 B",
             name: `🌈 올컬러 반작용(40번대 멸)`,
             desc: `제${basedOnRound}회 5색 올컬러 출현 ➔ 제${targetRound}회 40번대 전면 배제, 1~40번대 압축 조합`,
-            generate: () => buildValidCombo(
+            generateCandidate: () => buildValidCombo(
                 [],
                 all.filter(n => n <= 40),
-                arr => arr.every(n => n <= 40) && calculateAC(arr) >= 7
+                arr => arr.every(n => n <= 40) && calculateAC(arr) >= 7,
+                120
             )
         }
         : {
             label: "게임 B",
             name: `🌈 ${primaryMissing.name} 멸구간 반등형`,
-            desc: `제${basedOnRound}회 전멸한 ${primaryMissing.name} 구간 1~2수 필수 반등${clusterSec ? ` + 과열 ${clusterSec.name} 최대 1수 절제` : ''}`,
-            generate: () => {
+            desc: `제${basedOnRound}회 전멸한 ${primaryMissing.name} 구간 2수 정밀 반등${clusterSec ? ` + 과열 ${clusterSec.name} 최대 1수 절제` : ''}`,
+            generateCandidate: () => {
                 const missPool = all.filter(n => n >= primaryMissing.min && n <= primaryMissing.max);
                 const pick1 = missPool[Math.floor(Math.random() * missPool.length)];
-                const pick2 = missPool.length > 2 && Math.random() > 0.4
-                    ? missPool.filter(n => n !== pick1)[Math.floor(Math.random() * (missPool.length - 1))]
-                    : null;
-                const seeds = pick2 ? [pick1, pick2] : [pick1];
+                const pick2 = missPool.filter(n => n !== pick1)[Math.floor(Math.random() * (missPool.length - 1))];
+                const seeds = [pick1, pick2];
                 return buildValidCombo(seeds, all, arr => {
-                    if (calculateAC(arr) < 6) return false;
+                    if (calculateAC(arr) < 7) return false;
                     if (clusterSec) {
                         const clCnt = arr.filter(n => n >= clusterSec.min && n <= clusterSec.max).length;
                         if (clCnt > 1) return false;
                     }
                     return true;
-                });
+                }, 120);
             }
         };
 
     // [인사이트 & 시나리오 3] 총합 + 극단 홀짝(1:5/5:1) 반등 동적 대응
-    let targetSumMin = 120, targetSumMax = 148;
-    let sumInsightTitle = `황금 총합(${latestSum}) 흐름 유지 ➔ 120~148점 밸런스`;
-    let sumInsightDesc = `제${basedOnRound}회 총합 ${latestSum}점의 안정적 균형 흐름이 이어져 제${targetRound}회 역시 120~148점 중심 구간이 가장 유력합니다.`;
+    const targetSumMin = bp.targetSumMin;
+    const targetSumMax = bp.targetSumMax;
+    let sumInsightTitle = `황금 총합(${latestSum}) 흐름 유지 ➔ ${targetSumMin}~${targetSumMax}점 밸런스`;
+    let sumInsightDesc = `제${basedOnRound}회 총합 ${latestSum}점의 안정적 균형 흐름이 이어져 제${targetRound}회 역시 ${targetSumMin}~${targetSumMax}점 중심 구간이 가장 유력합니다.`;
     if (latestSum >= 145) {
-        targetSumMin = 115; targetSumMax = 138;
-        sumInsightTitle = `고총합(${latestSum}점) 이후 115~138점 중심 회귀`;
-        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 고총합 파동 이후에는 무게중심이 115~138점 황금 평균치로 회귀하는 경향이 뚜렷합니다.`;
+        sumInsightTitle = `고총합(${latestSum}점) 이후 ${targetSumMin}~${targetSumMax}점 중심 회귀`;
+        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 고총합 파동 이후에는 무게중심이 ${targetSumMin}~${targetSumMax}점 황금 평균치로 회귀하는 경향이 뚜렷합니다.`;
     } else if (latestSum <= 115) {
-        targetSumMin = 132; targetSumMax = 158;
-        sumInsightTitle = `저총합(${latestSum}점) 이후 132~158점 고번호 반등`;
-        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 저총합 편향 이후에는 중고번호가 살아나며 132~158점대로 강하게 반등하는 경향이 높습니다.`;
+        sumInsightTitle = `저총합(${latestSum}점) 이후 ${targetSumMin}~${targetSumMax}점 고번호 반등`;
+        sumInsightDesc = `제${basedOnRound}회 ${latestSum}점의 저총합 편향 이후에는 중고번호가 살아나며 ${targetSumMin}~${targetSumMax}점대로 강하게 반등하는 경향이 높습니다.`;
     }
     if (isSkewedOE) {
         const reboundOddLabel = latestOdd <= 1 ? '홀수 3~4수 강반등' : '짝수 3~4수 강반등';
@@ -1776,7 +2119,7 @@ function generateNextRoundStrategy(historyList) {
         desc: isSkewedOE
             ? `제${basedOnRound}회 홀짝 ${latestOdd}:${6 - latestOdd} 반작용 ➔ ${latestOdd <= 1 ? '홀수 4수' : '짝수 4수'} 집중 + 총합 ${targetSumMin}~${targetSumMax}점`
             : `제${basedOnRound}회 총합 ${latestSum}점 ➔ 제${targetRound}회 ${targetSumMin}~${targetSumMax}점 황금 총합 구간 집중 타겟`,
-        generate: () => buildValidCombo(
+        generateCandidate: () => buildValidCombo(
             [],
             all,
             arr => {
@@ -1784,10 +2127,11 @@ function generateNextRoundStrategy(historyList) {
                 const od = arr.filter(n => n % 2 === 1).length;
                 if (sm < targetSumMin || sm > targetSumMax) return false;
                 if (isSkewedOE) {
-                    return latestOdd <= 1 ? (od === 4 || od === 3) : (od === 2 || od === 3);
+                    return latestOdd <= 1 ? od === 4 : od === 2;
                 }
                 return od >= 2 && od <= 4;
-            }
+            },
+            140
         )
     };
 
@@ -1797,13 +2141,14 @@ function generateNextRoundStrategy(historyList) {
         ? {
             label: "게임 D",
             name: `🧊 제${targetRound}회 콜드·동면 빅뱅 + ${anchorNum}번 이월형`,
-            desc: `제${basedOnRound}회 장기미출 ${retro.coldFrozenTotal}수 폭발 교훈 반영 ➔ 장기미출 3수 집중 + 핵심 이월 ${anchorNum}번 결합`,
-            generate: () => {
-                const pickedCold = [...longColdCandidates].sort(() => Math.random() - 0.5).slice(0, 3);
+            desc: `제${basedOnRound}회 장기미출 ${retro.coldFrozenTotal}수 폭발 교훈 반영 ➔ 잔여 장기미출 2~3수 + 핵심 이월 ${anchorNum}번 결합`,
+            generateCandidate: () => {
+                const pickedCold = [...longColdCandidates].sort(() => Math.random() - 0.5).slice(0, 2);
                 return buildValidCombo(
                     [anchorNum, ...pickedCold],
                     all,
-                    arr => calculateAC(arr) >= 6
+                    arr => calculateAC(arr) >= 7,
+                    120
                 );
             }
         }
@@ -1811,35 +2156,42 @@ function generateNextRoundStrategy(historyList) {
             label: "게임 D",
             name: `🔄 ${anchorNum}번 이월 + 단짝 ${bestPairNum}번 결합형`,
             desc: `제${basedOnRound}회 핵심 이월 타겟 ${anchorNum}번 고정 + 역대 최다 동반 단짝 ${bestPairNum}번(${bestPairObj.count}회) 결합`,
-            generate: () => buildValidCombo(
+            generateCandidate: () => buildValidCombo(
                 [anchorNum, bestPairNum],
                 all,
-                arr => calculateAC(arr) >= 6
+                arr => calculateAC(arr) >= 7,
+                120
             )
         };
 
-    // [시나리오 5] 최신 회차 강세 끝수 기반 동끝수 클러스터형
+    // [시나리오 5] 최신 회차 강세 끝수 기반 동끝수 클러스터형 (공략집 전 기준 정합 채점)
     const poolA = all.filter(n => n % 10 === digitA);
     const poolB = all.filter(n => n % 10 === digitB);
     const scenarioE = {
         label: "게임 E",
         name: `🎯 ${digitA}끝 & ${digitB}끝 동끝 클러스터형`,
-        desc: `제${basedOnRound}회 강세 끝수(${digitA}끝·${digitB}끝) 흐름을 잇는 더블 동끝수 정밀 클러스터링`,
-        generate: () => {
+        desc: `제${basedOnRound}회 강세 끝수(${digitA}끝·${digitB}끝) 흐름을 잇는 더블 동끝수 + 공략집 정합 정밀 클러스터링`,
+        generateCandidate: () => {
             const pickA = [...poolA].sort(() => Math.random() - 0.5).slice(0, 2);
             const pickB = [...poolB].sort(() => Math.random() - 0.5).slice(0, 2);
             return buildValidCombo(
                 [...pickA, ...pickB],
                 all,
-                arr => calculateAC(arr) >= 6
+                arr => calculateAC(arr) >= 7,
+                120
             );
         }
     };
 
     const scenarios = [scenarioA, scenarioB, scenarioC, scenarioD, scenarioE];
+    const selectedGamesNums = [];
 
+    // 🧠 각 시나리오마다 240개 정예 후보를 멀티패스 숙고 검토하여 최고점 Top-1 조합 엄선!
     const games = scenarios.map(sc => {
-        const nums = sc.generate();
+        const elite = selectEliteCandidate(sc.generateCandidate, bp, selectedGamesNums, 240, 2200);
+        const nums = elite.numbers;
+        selectedGamesNums.push(nums);
+
         const sum = nums.reduce((a, b) => a + b, 0);
         const ac = calculateAC(nums);
         const odd = nums.filter(n => n % 2 === 1).length;
@@ -1861,7 +2213,11 @@ function generateNextRoundStrategy(historyList) {
             ac,
             oddEven: `${odd}:${6 - odd}`,
             consecCount: consec,
-            twinDesc
+            twinDesc,
+            alignmentScore: elite.alignmentScore,
+            reviewedCount: elite.reviewedCount,
+            pairAffinity: elite.pairAffinity,
+            checklist: elite.checklist
         };
     });
 

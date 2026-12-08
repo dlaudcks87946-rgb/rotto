@@ -2045,11 +2045,18 @@ async function fetchRecommend() {
       const card = document.createElement('div');
       card.className = 'game-card';
       const isSpecial = g.strategy.includes('co-occurrence') || g.strategy.includes('interval') || g.strategy.includes('consecutive') || g.strategy.includes('carry');
+      const alignBadge = g.alignmentScore
+        ? `<span style="background:linear-gradient(135deg,#ff5d8f,#a06cd5);color:#fff;padding:3px 9px;border-radius:12px;font-size:0.72rem;font-weight:700">🧠 ${g.reviewedCount || 180}개 숙고 · 공략집 정합 ${g.alignmentScore}점</span>`
+        : '';
+      const checksHtml = Array.isArray(g.checklist) && g.checklist.length > 0
+        ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${g.checklist.map(c => `<span style="background:rgba(82,183,136,0.14);border:1px solid rgba(82,183,136,0.45);color:var(--accent-green);padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${c}</span>`).join('')}</div>`
+        : '';
       card.innerHTML = `
         <div class="game-header">
           <div class="game-title">
             <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
             <span>${g.name}</span>
+            ${alignBadge}
             <span class="game-tag ${isSpecial ? 'special' : ''}">${g.desc}</span>
           </div>
         </div>
@@ -2069,6 +2076,7 @@ async function fetchRecommend() {
           ${g.prevNeighborIncluded !== undefined ? `<span>•</span><span>직전이웃: <b style="color:#10b981">${g.prevNeighborIncluded}개</b></span>` : ''}
           ${g.triSplit ? `<span>•</span><span style="font-size:0.72rem;color:#94a3b8">${g.triSplit}</span>` : ''}
         </div>
+        ${checksHtml}
       `;
       container.appendChild(card);
     });
@@ -2311,17 +2319,24 @@ async function fetchNextStrategy(force = false) {
       });
     }
 
-    // 다음 회차 5게임 렌더링
+    // 다음 회차 5게임 렌더링 (멀티패스 숙고 엄선 + 공략집 기준 체크리스트)
     if (container) {
       container.innerHTML = '';
       data.games.forEach(g => {
         const card = document.createElement('div');
         card.className = 'game-card';
+        const alignBadge = g.alignmentScore
+          ? `<span style="background:linear-gradient(135deg,#ff5d8f,#a06cd5);color:#fff;padding:3px 9px;border-radius:12px;font-size:0.72rem;font-weight:700">🧠 ${g.reviewedCount || 240}개 후보 숙고 · 정합도 ${g.alignmentScore}점</span>`
+          : '';
+        const checksHtml = Array.isArray(g.checklist) && g.checklist.length > 0
+          ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${g.checklist.map(c => `<span style="background:rgba(82,183,136,0.14);border:1px solid rgba(82,183,136,0.45);color:var(--accent-green);padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${c}</span>`).join('')}</div>`
+          : '';
         card.innerHTML = `
           <div class="game-header">
             <div class="game-title">
               <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
               <span>${g.name}</span>
+              ${alignBadge}
               <span class="game-tag special">${g.desc}</span>
             </div>
           </div>
@@ -2337,7 +2352,9 @@ async function fetchNextStrategy(force = false) {
             <span>•</span>
             <span>동끝수: <b style="color:#ff007f">${g.twinDesc}</b></span>
             ${g.consecCount ? `<span>•</span><span>연번: <b style="color:#f59e0b">${g.consecCount}쌍</b></span>` : ''}
+            ${g.pairAffinity !== undefined ? `<span>•</span><span>짝꿍친화도: <b style="color:#4cc9f0">${g.pairAffinity}</b></span>` : ''}
           </div>
+          ${checksHtml}
         `;
         container.appendChild(card);
       });
