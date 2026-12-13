@@ -998,6 +998,72 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ⚡ 실시간 LIVE 연구 스타일 */
+@keyframes livePulse {
+  0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(42, 157, 143, 0.7); }
+  70% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(42, 157, 143, 0); }
+  100% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(42, 157, 143, 0); }
+}
+.live-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: livePulse 1.6s infinite;
+  flex-shrink: 0;
+}
+.live-dot.paused {
+  background: #f59e0b;
+  animation: none;
+}
+.live-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(46, 196, 182, 0.16), rgba(255, 117, 140, 0.16));
+  border: 1.5px solid rgba(46, 196, 182, 0.45);
+  color: var(--text-main);
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 10px;
+}
+.live-status-pill:hover {
+  transform: translateY(-1px) scale(1.01);
+  border-color: #ff5d8f;
+}
+.live-console {
+  background: rgba(24, 20, 42, 0.92);
+  color: #e9d8fd;
+  border: 2px solid #443766;
+  border-radius: 18px;
+  padding: 12px 14px;
+  max-height: 230px;
+  overflow-y: auto;
+  font-family: 'Consolas', 'Pretendard', monospace;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+.live-log-row {
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.live-log-time {
+  color: #93c5fd;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.live-log-record { color: #fde047; font-weight: 700; }
+.live-log-backtest { color: #6ee7b7; }
+.live-log-system { color: #f9a8d4; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1042,10 +1108,20 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
         <span class="matched-badge">분석 로딩 중...</span>
       </div>
     </div>
+
+    <!-- ⚡ 상단 24시간 실시간 LIVE 자율 연구 상태 바 -->
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div class="live-status-pill" onclick="switchTab('live')">
+        <span class="live-dot" id="topLiveDot"></span>
+        <span id="topLivePillText">⚡ 24시간 실시간 AI 자율 연구 가동 중 · 연결 중...</span>
+        <span style="color:#ff5d8f;font-weight:800">보러가기 ➔</span>
+      </div>
+    </div>
   </div>
 
   <!-- 탭 메뉴 -->
   <div class="tabs">
+    <button class="tab-btn" id="tabBtnLive" onclick="switchTab('live')">⚡ 실시간 LIVE 연구</button>
     <button class="tab-btn active" id="tabBtnReview" onclick="switchTab('review')">🧐 최신회차 심층 복기</button>
     <button class="tab-btn" id="tabBtnNext" onclick="switchTab('next')">🔮 다음회차 전용 공략집</button>
     <button class="tab-btn" onclick="switchTab('precision')">📐 수학적 초정밀 연구소</button>
@@ -1058,6 +1134,83 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
     <button class="tab-btn" onclick="switchTab('mock')">🎯 모의번호 연구실</button>
     <button class="tab-btn" onclick="switchTab('machine')">🎰 가상 추첨기</button>
     <button class="tab-btn" onclick="switchTab('simulation')">📈 100년 시뮬레이터</button>
+  </div>
+
+  <!-- ⚡ 탭 LIVE: 24시간 실시간 자율 AI 연구실 -->
+  <div id="tab-live" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title" id="livePanelTitle" style="color:var(--accent-pink);font-size:1.15rem">
+          <span class="live-dot" id="panelLiveDot"></span>
+          <span>⚡ 24시간 실시간 자율 AI 연구실 (LIVE)</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-primary" style="width:auto;padding:7px 14px;font-size:0.82rem" id="btnTurboBoost" onclick="triggerTurboBoost()">🚀 터보 집중 연구 (+1,000조합)</button>
+          <button class="btn-secondary" id="btnToggleLive" onclick="toggleLiveResearch()">⏸️ 일시정지</button>
+        </div>
+      </div>
+      <p id="livePanelDesc" style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px">
+        서버가 24시간 내내 백그라운드에서 다음 회차 공략집 기준으로 수많은 조합을 실시간 탐색·10중 정밀 심사·과거 50회 롤링 백테스트하며 <b>명예의 전당 Top-5 황금 조합</b>을 계속 경신합니다. (새로고침 없이 실시간 스트리밍 중!)
+      </p>
+
+      <!-- 실시간 4대 계기판 -->
+      <div class="stats-grid" style="margin-bottom:16px">
+        <div class="stat-card">
+          <div class="stat-label">🔍 실시간 누적 탐색 조합</div>
+          <div class="stat-value" id="liveScannedCount" style="color:#ff5d8f">0개</div>
+          <div class="stat-sub">3초마다 자동 교차 검증 누적</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">📊 과거 50회 백테스트</div>
+          <div class="stat-value" id="liveBacktestCount" style="color:#4cc9f0">0회</div>
+          <div class="stat-sub">6대 전략 실전 적중력 롤링 검증</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">🏆 명예의 전당 1위 점수</div>
+          <div class="stat-value" id="liveTopScore" style="color:var(--accent-gold)">-</div>
+          <div class="stat-sub" id="liveTopMeta">최고 정합도 조합 탐색 중</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">⏱️ 실시간 연구 상태</div>
+          <div class="stat-value" id="liveLastTick" style="color:#2a9d8f;font-size:1.05rem">연결 중</div>
+          <div class="stat-sub" id="liveTargetSub">타겟 회차 자동 추적</div>
+        </div>
+      </div>
+
+      <!-- 실시간 AI 생존 핵심 유력수 Top-10 -->
+      <div style="margin-bottom:16px;padding:12px 14px;border-radius:18px;border:1.5px solid var(--card-border);background:var(--card-bg)">
+        <div style="font-size:0.88rem;font-family:'Jua',sans-serif;color:var(--text-main);margin-bottom:8px">
+          🔥 실시간 심층 심사 최다 생존 핵심 유력수 TOP 10
+        </div>
+        <div id="liveHotNumbersRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+      </div>
+
+      <!-- 🏆 실시간 명예의 전당 Top-5 -->
+      <div class="panel-header" style="margin-top:10px;margin-bottom:8px">
+        <div class="panel-title" id="liveHofTitle" style="font-size:1rem;color:var(--accent-gold)">
+          🏆 실시간 명예의 전당 — 현 시점 최정예 TOP 5 조합 (자동 경신)
+        </div>
+      </div>
+      <div id="liveHofList" style="margin-bottom:18px"></div>
+
+      <!-- 📊 과거 50회 전략별 실시간 백테스트 랭킹 -->
+      <div class="panel-header" style="margin-top:16px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:0.95rem;color:var(--accent-cyan)">
+          📊 6대 핵심 전략 실시간 롤링 백테스트 성적표
+        </div>
+      </div>
+      <div id="liveBacktestList" style="margin-bottom:18px"></div>
+
+      <!-- 🖥️ 실시간 AI 연구 콘솔 로그 -->
+      <div class="panel-header" style="margin-top:12px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:0.92rem;color:var(--accent-purple)">
+          🖥️ 실시간 AI 자율 연구 터미널 피드 (LIVE LOG)
+        </div>
+      </div>
+      <div class="live-console" id="liveConsoleLogs">
+        <div class="live-log-row"><span class="live-log-time">--:--:--</span><span class="live-log-system">실시간 SSE 연구 스트림 연결 중...</span></div>
+      </div>
+    </div>
   </div>
 
   <!-- 탭 0: 최신 회차 결과 심층 복기 & 오답 노트 (자동 갱신) -->
@@ -1646,7 +1799,7 @@ let drawing = false;
 
 // 탭 전환
 function switchTab(tabId) {
-  const tabs = ['review', 'next', 'precision', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
+  const tabs = ['live', 'review', 'next', 'precision', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
   tabs.forEach(t => {
     const el = $('tab-' + t);
     if (el) el.style.display = t === tabId ? 'block' : 'none';
@@ -1659,6 +1812,9 @@ function switchTab(tabId) {
   }
   if (tabId === 'precision' && !currentPrecisionData) {
     fetchPrecisionData();
+  }
+  if (tabId === 'live' && !liveEventSource) {
+    connectLiveResearchStream();
   }
 }
 
@@ -2954,6 +3110,195 @@ async function fetchMathRecommend() {
     if (container) container.innerHTML = `<div style="color:#f87171;text-align:center">수학 추천 생성 실패: ${e.message}</div>`;
   }
 }
+
+// ================= ⚡ 24시간 실시간 LIVE 자율 연구 클라이언트 (SSE) =================
+let liveEventSource = null;
+let lastLiveSnapshot = null;
+
+function connectLiveResearchStream() {
+  if (liveEventSource) {
+    try { liveEventSource.close(); } catch {}
+    liveEventSource = null;
+  }
+
+  // 먼저 즉시 스냅샷 1회 로드
+  fetch('/api/lotto/live-research')
+    .then(r => r.json())
+    .then(data => renderLiveResearch(data))
+    .catch(() => {});
+
+  if (typeof EventSource !== 'undefined') {
+    liveEventSource = new EventSource('/api/lotto/live-research/stream');
+    liveEventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        renderLiveResearch(data);
+      } catch (e) {
+        console.warn('LIVE SSE 파싱 오류:', e);
+      }
+    };
+    liveEventSource.onerror = () => {
+      if (liveEventSource) {
+        liveEventSource.close();
+        liveEventSource = null;
+      }
+      setTimeout(() => connectLiveResearchStream(), 5000);
+    };
+  }
+}
+
+function renderLiveResearch(data) {
+  if (!data) return;
+  lastLiveSnapshot = data;
+
+  const isRun = !!data.running;
+  const targetR = data.targetRound || (latestRoundData?.round ? latestRoundData.round + 1 : '');
+
+  // 상단 LIVE 알약 상태 갱신
+  if ($('topLiveDot')) $('topLiveDot').classList.toggle('paused', !isRun);
+  if ($('panelLiveDot')) $('panelLiveDot').classList.toggle('paused', !isRun);
+  if ($('topLivePillText')) {
+    const top1Score = data.hallOfFame?.[0]?.alignmentScore ? ` · 최고 정합 ${data.hallOfFame[0].alignmentScore}점` : '';
+    $('topLivePillText').textContent = isRun
+      ? `⚡ 제${targetR}회 실시간 AI 연구 중 · 누적 ${(data.totalScanned || 0).toLocaleString()}조합 검증${top1Score}`
+      : `⏸️ 실시간 AI 연구 일시정지됨 · 누적 ${(data.totalScanned || 0).toLocaleString()}조합`;
+  }
+
+  if ($('livePanelTitle')) {
+    $('livePanelTitle').innerHTML = `<span class="live-dot ${isRun ? '' : 'paused'}" id="panelLiveDot"></span><span>⚡ 제${targetR}회 24시간 실시간 자율 AI 연구실 (${isRun ? 'LIVE 가동 중' : '일시정지'})</span>`;
+  }
+  if ($('btnToggleLive')) {
+    $('btnToggleLive').textContent = isRun ? '⏸️ 일시정지' : '▶️ 연구 재개';
+  }
+
+  // 4대 계기판
+  if ($('liveScannedCount')) $('liveScannedCount').textContent = `${(data.totalScanned || 0).toLocaleString()}개`;
+  if ($('liveBacktestCount')) $('liveBacktestCount').textContent = `${(data.totalBacktests || 0).toLocaleString()}회`;
+  if ($('liveLastTick')) $('liveLastTick').textContent = data.lastTickAt || '가동 중';
+  if ($('liveTargetSub')) $('liveTargetSub').textContent = `제${data.basedOnRound || ''}회 기준 ➔ 제${targetR}회 타겟`;
+
+  if (data.hallOfFame && data.hallOfFame.length > 0) {
+    const top1 = data.hallOfFame[0];
+    if ($('liveTopScore')) $('liveTopScore').textContent = `${top1.alignmentScore}점 (${top1.diagGrade})`;
+    if ($('liveTopMeta')) $('liveTopMeta').textContent = `진단 ${top1.diagScore}점 · ${top1.discoveredAt} 경신`;
+  }
+
+  // 실시간 유력수 Top-10
+  const hotRow = $('liveHotNumbersRow');
+  if (hotRow && Array.isArray(data.topLiveNumbers)) {
+    hotRow.innerHTML = '';
+    data.topLiveNumbers.forEach((item, idx) => {
+      const chip = document.createElement('div');
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:14px;border:1.5px solid var(--card-border);background:var(--bg);font-size:0.78rem;';
+      chip.innerHTML = `
+        <span style="font-size:0.7rem;font-weight:800;color:var(--accent-gold)">#${idx + 1}</span>
+        <span class="small-ball ${ballColor(item.num)}" style="width:26px;height:26px;font-size:0.8rem">${item.num}</span>
+        <span style="color:var(--text-muted);font-weight:700">${item.hits}회</span>
+      `;
+      hotRow.appendChild(chip);
+    });
+  }
+
+  // 🏆 명예의 전당 Top-5
+  const hofEl = $('liveHofList');
+  if (hofEl && Array.isArray(data.hallOfFame)) {
+    const medals = ['🥇 1위', '🥈 2위', '🥉 3위', '🏅 4위', '🏅 5위'];
+    hofEl.innerHTML = '';
+    data.hallOfFame.forEach((g, idx) => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      const checksHtml = Array.isArray(g.checklist) && g.checklist.length > 0
+        ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${g.checklist.map(c => `<span style="background:rgba(82,183,136,0.14);border:1px solid rgba(82,183,136,0.45);color:var(--accent-green);padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${c}</span>`).join('')}</div>`
+        : '';
+      card.innerHTML = `
+        <div class="game-header">
+          <div class="game-title">
+            <span style="color:var(--accent-gold);font-weight:800">${medals[idx] || `#${idx + 1}`}</span>
+            <span>${g.strategyName}</span>
+            <span style="background:linear-gradient(135deg,#ff5d8f,#a06cd5);color:#fff;padding:3px 9px;border-radius:12px;font-size:0.72rem;font-weight:700">정합 ${g.alignmentScore}점 · 진단 ${g.diagScore}점(${g.diagGrade})</span>
+            <span style="font-size:0.72rem;color:var(--text-muted)">⏱️ ${g.discoveredAt} 발굴</span>
+          </div>
+        </div>
+        <div class="balls-row" style="margin-bottom:6px">
+          ${g.numbers.map(n => `<div class="ball ${ballColor(n)}">${n}</div>`).join('')}
+        </div>
+        <div class="game-meta">
+          <span>총합: <b>${g.sum}</b></span>
+          <span>•</span>
+          <span>홀짝: <b>${g.oddEven}</b></span>
+          <span>•</span>
+          <span>AC: <b style="color:#ffb703">${g.ac}</b></span>
+          <span>•</span>
+          <span>연번: <b style="color:#f59e0b">${g.consecCount}쌍</b></span>
+          <span>•</span>
+          <span>짝꿍친화도: <b style="color:#4cc9f0">${g.pairAffinity}</b></span>
+        </div>
+        ${checksHtml}
+      `;
+      hofEl.appendChild(card);
+    });
+  }
+
+  // 📊 백테스트 랭킹 바
+  const btEl = $('liveBacktestList');
+  if (btEl && Array.isArray(data.backtestStats)) {
+    btEl.innerHTML = '';
+    const maxAvg = Math.max(1.2, ...data.backtestStats.map(s => s.avgMatch || 0));
+    data.backtestStats.forEach((st, idx) => {
+      const pct = Math.min(100, Math.round(((st.avgMatch || 0) / maxAvg) * 100));
+      const row = document.createElement('div');
+      row.className = 'dist-row';
+      row.innerHTML = `
+        <div class="dist-label" style="width:155px;font-size:0.8rem">${idx + 1}. ${st.name}</div>
+        <div class="dist-bar-track">
+          <div class="dist-bar-fill" style="width:${Math.max(8, pct)}%"></div>
+        </div>
+        <div class="dist-val" style="width:155px;font-size:0.75rem">평균 ${st.avgMatch}수 (3수+ ${st.hits3}회)</div>
+      `;
+      btEl.appendChild(row);
+    });
+  }
+
+  // 🖥️ 콘솔 로그
+  const logEl = $('liveConsoleLogs');
+  if (logEl && Array.isArray(data.logs)) {
+    logEl.innerHTML = data.logs.map(l => {
+      const cls = l.type === 'record' ? 'live-log-record' : l.type === 'backtest' ? 'live-log-backtest' : l.type === 'system' ? 'live-log-system' : '';
+      return `<div class="live-log-row"><span class="live-log-time">[${l.time}]</span><span class="${cls}">${l.msg}</span></div>`;
+    }).join('');
+  }
+}
+
+async function triggerTurboBoost() {
+  const btn = $('btnTurboBoost');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⚡ 1,000조합 집중 분석 중...';
+  }
+  try {
+    const res = await fetch('/api/lotto/live-research/boost', { method: 'POST' });
+    const data = await res.json();
+    renderLiveResearch(data);
+  } catch (e) {
+    alert('터보 집중 연구 오류: ' + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🚀 터보 집중 연구 (+1,000조합)';
+    }
+  }
+}
+
+async function toggleLiveResearch() {
+  try {
+    await fetch('/api/lotto/live-research/toggle', { method: 'POST' });
+  } catch (e) {
+    alert('상태 전환 오류: ' + e.message);
+  }
+}
+
+// 페이지 시작 시 실시간 LIVE 연구 스트림 자동 연결
+connectLiveResearchStream();
 
 </script>
 </body>

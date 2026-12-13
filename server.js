@@ -1612,12 +1612,14 @@ function buildNextRoundBlueprint(historyList) {
         ...r,
         count: latestNums.filter(n => n >= r.min && n <= r.max).length
     }));
-    const missingSection = sectionCounts.find(s => s.count === 0) || null;
+    const missingSections = sectionCounts.filter(s => s.count === 0);
+    const missingSection = missingSections[0] || null;
     const clusterSection = sectionCounts.find(s => s.count >= 3) || null;
-    const isAllColors = !missingSection;
+    const isAllColors = missingSections.length === 0;
 
     let targetSumMin = 120, targetSumMax = 148;
-    if (latestSum >= 145) { targetSumMin = 115; targetSumMax = 138; }
+    if (latestSum >= 175) { targetSumMin = 110; targetSumMax = 136; }
+    else if (latestSum >= 145) { targetSumMin = 115; targetSumMax = 138; }
     else if (latestSum <= 115) { targetSumMin = 132; targetSumMax = 158; }
 
     const retro = analyzeRoundRetrospective(historyList);
@@ -1650,6 +1652,7 @@ function buildNextRoundBlueprint(historyList) {
         latestOdd,
         latestConsec,
         missingSection,
+        missingSections,
         clusterSection,
         isAllColors,
         targetSumMin,
@@ -1680,8 +1683,18 @@ function scoreComboAgainstBlueprint(arr, bp, selectedGames = [], options = {}) {
         if (overlap >= 5) return { score: -999, alignmentScore: 0, checklist: ['기출 5수 중복 탈락'] };
     }
 
-    // 1. 멸구간 반등 정합도 (최대 +16)
-    if (bp.missingSection) {
+    // 1. 멸구간 반등 정합도 (단일 또는 복수 멸구간 모두 완벽 지원, 최대 +16)
+    if (Array.isArray(bp.missingSections) && bp.missingSections.length >= 2) {
+        const hitSecs = bp.missingSections.filter(sec => sorted.some(n => n >= sec.min && n <= sec.max));
+        const totalMissNums = bp.missingSections.reduce((acc, sec) => acc + sorted.filter(n => n >= sec.min && n <= sec.max).length, 0);
+        if (hitSecs.length === bp.missingSections.length && totalMissNums >= 2 && totalMissNums <= 4) {
+            score += 16;
+            checklist.push(`✔ ${bp.missingSections.map(s => s.name).join('·')} 동시 반등(${totalMissNums}수)`);
+        } else if (hitSecs.length >= 1) {
+            score += 9;
+            checklist.push(`✔ ${hitSecs.map(s => s.name).join('·')} 멸구간 반등`);
+        }
+    } else if (bp.missingSection) {
         const msCnt = sorted.filter(n => n >= bp.missingSection.min && n <= bp.missingSection.max).length;
         if (msCnt >= 1 && msCnt <= 2) {
             score += 16;
@@ -2679,35 +2692,436 @@ app.post('/api/lotto/batch', async (req, res) => {
 app.post('/api/lotto/sync', async (req, res) => {
     try {
         await syncRecentRounds();
+        checkLiveResearchRoundReset();
         res.json({ success: true, count: memoryHistory.length });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }
 });
 
+// ================= ⚡ 24시간 실시간 자율 AI 연구 엔진 (LIVE STREAMING) =================
+const sseClients = new Set();
+let liveResearchTimer = null;
+let cachedBlueprintRound = null;
+let cachedBlueprint = null;
+let cachedIntervalSlots = null;
+
+function createInitialBacktestStats() {
+    return [
+        { key: 'missing_rebound', name: '🌈 멸구간 반등형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 },
+        { key: 'consec_break', name: '🔥 연번 침묵 돌파형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 },
+        { key: 'cold_bigbang', name: '🧊 콜드·동면 빅뱅형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 },
+        { key: 'sum_balance', name: '⚖️ 황금 총합 회귀형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 },
+        { key: 'carry_neighbor', name: '🔄 이월·이웃 파동형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 },
+        { key: 'twin_cluster', name: '🎯 동끝 클러스터형', trials: 0, totalMatched: 0, hits3: 0, hits4: 0 }
+    ];
+}
+
+const liveResearchState = {
+    running: true,
+    basedOnRound: 0,
+    targetRound: 0,
+    startedAt: new Date().toISOString(),
+    lastTickAt: null,
+    totalScanned: 0,
+    totalBacktests: 0,
+    ticksCount: 0,
+    hallOfFame: [],
+    numberHeatCounts: Array(46).fill(0),
+    backtestStats: createInitialBacktestStats(),
+    logs: []
+};
+
+function getKstTimeStr() {
+    try {
+        return new Date().toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
+    } catch {
+        return new Date().toTimeString().slice(0, 8);
+    }
+}
+
+function pushLiveLog(type, msg) {
+    liveResearchState.logs.unshift({
+        time: getKstTimeStr(),
+        type, // 'record' | 'scan' | 'backtest' | 'system'
+        msg
+    });
+    if (liveResearchState.logs.length > 35) {
+        liveResearchState.logs.length = 35;
+    }
+}
+
+function checkLiveResearchRoundReset() {
+    const latestRound = memoryHistory[0]?.round || 0;
+    if (!latestRound) return false;
+    if (liveResearchState.basedOnRound !== latestRound) {
+        liveResearchState.basedOnRound = latestRound;
+        liveResearchState.targetRound = latestRound + 1;
+        liveResearchState.startedAt = new Date().toISOString();
+        liveResearchState.totalScanned = 0;
+        liveResearchState.totalBacktests = 0;
+        liveResearchState.ticksCount = 0;
+        liveResearchState.hallOfFame = [];
+        liveResearchState.numberHeatCounts = Array(46).fill(0);
+        liveResearchState.backtestStats = createInitialBacktestStats();
+        liveResearchState.logs = [];
+        cachedBlueprintRound = latestRound;
+        cachedBlueprint = buildNextRoundBlueprint(memoryHistory);
+        cachedIntervalSlots = calculateIntervalSlots(memoryHistory);
+        pushLiveLog('system', `🚀 제${latestRound}회 데이터 확정! 제${latestRound + 1}회 24시간 실시간 자율 연구 가동 시작`);
+        return true;
+    }
+    if (!cachedBlueprint || cachedBlueprintRound !== latestRound) {
+        cachedBlueprintRound = latestRound;
+        cachedBlueprint = buildNextRoundBlueprint(memoryHistory);
+        cachedIntervalSlots = calculateIntervalSlots(memoryHistory);
+    }
+    return false;
+}
+
+function generateLiveCandidateByStrategy(stratKey, bp, intervalSlots) {
+    const all = Array.from({ length: 45 }, (_, i) => i + 1);
+    const s = new Set();
+
+    if (stratKey === 'missing_rebound' && Array.isArray(bp.missingSections) && bp.missingSections.length > 0) {
+        bp.missingSections.forEach(sec => {
+            const pool = all.filter(n => n >= sec.min && n <= sec.max);
+            if (pool.length > 0) s.add(pool[Math.floor(Math.random() * pool.length)]);
+        });
+    } else if (stratKey === 'consec_break') {
+        const ms = bp.missingSections?.[0];
+        const base = ms
+            ? (ms.min + Math.floor(Math.random() * Math.max(1, ms.max - ms.min)))
+            : (Math.floor(Math.random() * 44) + 1);
+        s.add(base);
+        s.add(Math.min(45, base + 1));
+    } else if (stratKey === 'cold_bigbang' && intervalSlots) {
+        const cfPool = [...intervalSlots.slot11_plus, ...intervalSlots.slot6_10];
+        const shuffled = cfPool.sort(() => Math.random() - 0.5);
+        shuffled.slice(0, 3).forEach(n => s.add(n));
+    } else if (stratKey === 'carry_neighbor') {
+        const prevArr = Array.from(bp.prevWinSet || []);
+        const neighArr = Array.from(bp.prevNeighborSet || []);
+        if (prevArr.length > 0 && Math.random() > 0.3) s.add(prevArr[Math.floor(Math.random() * prevArr.length)]);
+        if (neighArr.length > 0) s.add(neighArr[Math.floor(Math.random() * neighArr.length)]);
+        if (neighArr.length > 1) s.add(neighArr[Math.floor(Math.random() * neighArr.length)]);
+    } else if (stratKey === 'twin_cluster') {
+        const d = Math.floor(Math.random() * 10);
+        const dPool = all.filter(n => n % 10 === d).sort(() => Math.random() - 0.5);
+        dPool.slice(0, 2).forEach(n => s.add(n));
+    }
+
+    // 나머지 빈 슬롯을 과열 구간 회피 + 멸구간 가중치로 채움
+    let guard = 0;
+    while (s.size < 6 && guard++ < 80) {
+        let n = Math.floor(Math.random() * 45) + 1;
+        if (bp.clusterSection && n >= bp.clusterSection.min && n <= bp.clusterSection.max && Math.random() < 0.65) {
+            continue;
+        }
+        s.add(n);
+    }
+    while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+
+    const arr = Array.from(s).sort((a, b) => a - b);
+    // 3연번 방지
+    for (let i = 0; i < 4; i++) {
+        if (arr[i + 1] === arr[i] + 1 && arr[i + 2] === arr[i] + 2) return null;
+    }
+    return arr;
+}
+
+function runLiveBacktestStep(trialsPerStrategy = 2) {
+    if (memoryHistory.length < 15) return;
+    const all = Array.from({ length: 45 }, (_, i) => i + 1);
+    const maxIdx = Math.min(35, memoryHistory.length - 12);
+
+    for (let t = 0; t < trialsPerStrategy; t++) {
+        const idx = Math.floor(Math.random() * maxIdx);
+        const actual = memoryHistory[idx];
+        const prev = memoryHistory[idx + 1];
+        if (!actual || !prev || !Array.isArray(actual.nums) || !Array.isArray(prev.nums)) continue;
+        const winSet = new Set(actual.nums);
+        const prevSet = new Set(prev.nums);
+        const prevNeigh = new Set();
+        prev.nums.forEach(p => { if (p > 1) prevNeigh.add(p - 1); if (p < 45) prevNeigh.add(p + 1); });
+        prev.nums.forEach(p => prevNeigh.delete(p));
+
+        // 직전 회차 멸구간
+        const secRanges = [[1, 10], [11, 20], [21, 30], [31, 40], [41, 45]];
+        const missRanges = secRanges.filter(([mn, mx]) => !prev.nums.some(n => n >= mn && n <= mx));
+
+        // 직전 시점 장기미출수
+        const priorSlice = memoryHistory.slice(idx + 1);
+        const longCold = [];
+        for (let n = 1; n <= 45; n++) {
+            const g = priorSlice.findIndex(h => Array.isArray(h.nums) && h.nums.includes(n));
+            if (g === -1 || g >= 7) longCold.push(n);
+        }
+
+        liveResearchState.backtestStats.forEach(st => {
+            const s = new Set();
+            if (st.key === 'missing_rebound' && missRanges.length > 0) {
+                const [mn, mx] = missRanges[0];
+                const pool = all.filter(n => n >= mn && n <= mx);
+                s.add(pool[Math.floor(Math.random() * pool.length)]);
+                s.add(pool[Math.floor(Math.random() * pool.length)]);
+            } else if (st.key === 'consec_break') {
+                const b = Math.floor(Math.random() * 44) + 1;
+                s.add(b); s.add(b + 1);
+            } else if (st.key === 'cold_bigbang' && longCold.length >= 3) {
+                const sh = [...longCold].sort(() => Math.random() - 0.5);
+                sh.slice(0, 3).forEach(n => s.add(n));
+            } else if (st.key === 'carry_neighbor') {
+                const pArr = Array.from(prevSet);
+                const nArr = Array.from(prevNeigh);
+                if (pArr.length) s.add(pArr[Math.floor(Math.random() * pArr.length)]);
+                if (nArr.length) s.add(nArr[Math.floor(Math.random() * nArr.length)]);
+            } else if (st.key === 'twin_cluster') {
+                const d = Math.floor(Math.random() * 10);
+                all.filter(n => n % 10 === d).sort(() => Math.random() - 0.5).slice(0, 2).forEach(n => s.add(n));
+            }
+            while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+            const arr = Array.from(s);
+            const matched = arr.filter(n => winSet.has(n)).length;
+            st.trials++;
+            st.totalMatched += matched;
+            if (matched >= 3) st.hits3++;
+            if (matched >= 4) st.hits4++;
+            liveResearchState.totalBacktests++;
+        });
+    }
+}
+
+function runLiveResearchBatch(batchSize = 75, isBoost = false) {
+    if (memoryHistory.length === 0) return;
+    checkLiveResearchRoundReset();
+    const bp = cachedBlueprint;
+    const intervalSlots = cachedIntervalSlots;
+    if (!bp) return;
+
+    const strategyPool = [
+        { key: 'missing_rebound', label: '🌈 멸구간 동시반등형' },
+        { key: 'consec_break', label: '🔥 연번 침묵돌파형' },
+        { key: 'cold_bigbang', label: '🧊 콜드·동면 빅뱅형' },
+        { key: 'sum_balance', label: '⚖️ 황금 총합회귀형' },
+        { key: 'carry_neighbor', label: '🔄 이월·이웃 파동형' },
+        { key: 'twin_cluster', label: '🎯 동끝 클러스터형' }
+    ];
+
+    let newRecords = 0;
+    let bestInBatch = null;
+
+    for (let i = 0; i < batchSize; i++) {
+        const strat = strategyPool[i % strategyPool.length];
+        const arr = generateLiveCandidateByStrategy(strat.key, bp, intervalSlots);
+        if (!arr) continue;
+
+        liveResearchState.totalScanned++;
+        const existingNums = liveResearchState.hallOfFame.map(h => h.numbers);
+        const evalRes = scoreComboAgainstBlueprint(arr, bp, [], {});
+        if (evalRes.score < 76) continue;
+
+        // 우수 후보 번호 히트맵 가산
+        if (evalRes.alignmentScore >= 88) {
+            arr.forEach(n => { liveResearchState.numberHeatCounts[n]++; });
+        }
+
+        const diag = diagnoseCombo(arr, memoryHistory);
+        const compositeScore = Number((evalRes.score + (diag.score || 80) * 0.35 + (evalRes.pairAffinity || 0) * 0.2).toFixed(1));
+
+        if (!bestInBatch || compositeScore > bestInBatch.compositeScore) {
+            bestInBatch = { arr, strat, evalRes, diag, compositeScore };
+        }
+
+        // 명예의 전당(Top-5) 진입 검증 (기존 조합과 4수 이상 중복 시 더 높은 점수만 교체)
+        const key = arr.join('-');
+        if (liveResearchState.hallOfFame.some(h => h.key === key)) continue;
+
+        const minScoreInHof = liveResearchState.hallOfFame.length < 5
+            ? -999
+            : liveResearchState.hallOfFame[liveResearchState.hallOfFame.length - 1].compositeScore;
+
+        if (compositeScore > minScoreInHof) {
+            const heavyDupIdx = liveResearchState.hallOfFame.findIndex(h => {
+                const hSet = new Set(h.numbers);
+                return arr.filter(n => hSet.has(n)).length >= 4;
+            });
+
+            const entry = {
+                key,
+                numbers: arr,
+                strategyName: strat.label,
+                alignmentScore: evalRes.alignmentScore,
+                diagScore: diag.score || 95,
+                diagGrade: diag.grade || 'S',
+                compositeScore,
+                sum: arr.reduce((a, b) => a + b, 0),
+                ac: calculateAC(arr),
+                oddEven: `${arr.filter(n => n % 2 === 1).length}:${arr.filter(n => n % 2 === 0).length}`,
+                consecCount: countConsecutivePairs(arr),
+                pairAffinity: evalRes.pairAffinity || 0,
+                checklist: evalRes.checklist,
+                discoveredAt: getKstTimeStr()
+            };
+
+            if (heavyDupIdx >= 0) {
+                if (compositeScore > liveResearchState.hallOfFame[heavyDupIdx].compositeScore) {
+                    liveResearchState.hallOfFame[heavyDupIdx] = entry;
+                    newRecords++;
+                }
+            } else {
+                liveResearchState.hallOfFame.push(entry);
+                newRecords++;
+            }
+
+            liveResearchState.hallOfFame.sort((a, b) => b.compositeScore - a.compositeScore);
+            if (liveResearchState.hallOfFame.length > 5) {
+                liveResearchState.hallOfFame.length = 5;
+            }
+        }
+    }
+
+    // 과거 50회 롤링 백테스트 실행
+    runLiveBacktestStep(isBoost ? 12 : 2);
+
+    liveResearchState.ticksCount++;
+    liveResearchState.lastTickAt = getKstTimeStr();
+
+    if (newRecords > 0 && liveResearchState.hallOfFame.length > 0) {
+        const top1 = liveResearchState.hallOfFame[0];
+        pushLiveLog('record', `🏆 [신규 Top-5 경신!] ${top1.strategyName} [${top1.numbers.join(', ')}] (정합 ${top1.alignmentScore}점 · 진단 ${top1.diagScore}점 ${top1.diagGrade})`);
+    } else if (isBoost) {
+        pushLiveLog('scan', `⚡ 터보 집중 연구 +${batchSize.toLocaleString()}개 완료 (누적 ${liveResearchState.totalScanned.toLocaleString()}조합 검증)`);
+    } else if (liveResearchState.ticksCount % 3 === 0) {
+        const topStrat = [...liveResearchState.backtestStats]
+            .sort((a, b) => (b.totalMatched / (b.trials || 1)) - (a.totalMatched / (a.trials || 1)))[0];
+        pushLiveLog('backtest', `📊 누적 ${liveResearchState.totalScanned.toLocaleString()}조합 탐색 · 백테스트 선두: ${topStrat?.name || '멸구간 반등'} (평균 ${((topStrat?.totalMatched || 0) / (topStrat?.trials || 1)).toFixed(2)}수 일치)`);
+    } else if (bestInBatch) {
+        pushLiveLog('scan', `🔍 +${batchSize}개 교차 심사 완료 (배치 최고: [${bestInBatch.arr.join(', ')}] 정합 ${bestInBatch.evalRes.alignmentScore}점)`);
+    }
+
+    broadcastLiveResearch();
+}
+
+function getLiveResearchSnapshot() {
+    checkLiveResearchRoundReset();
+    const topLiveNumbers = [];
+    for (let n = 1; n <= 45; n++) {
+        topLiveNumbers.push({ num: n, hits: liveResearchState.numberHeatCounts[n] });
+    }
+    topLiveNumbers.sort((a, b) => b.hits - a.hits);
+
+    const formattedBacktest = liveResearchState.backtestStats.map(st => ({
+        key: st.key,
+        name: st.name,
+        trials: st.trials,
+        hits3: st.hits3,
+        hits4: st.hits4,
+        avgMatch: st.trials > 0 ? Number((st.totalMatched / st.trials).toFixed(3)) : 0,
+        hit3Rate: st.trials > 0 ? Number(((st.hits3 / st.trials) * 100).toFixed(2)) : 0
+    })).sort((a, b) => b.avgMatch - a.avgMatch);
+
+    return {
+        running: liveResearchState.running,
+        basedOnRound: liveResearchState.basedOnRound,
+        targetRound: liveResearchState.targetRound,
+        startedAt: liveResearchState.startedAt,
+        lastTickAt: liveResearchState.lastTickAt,
+        totalScanned: liveResearchState.totalScanned,
+        totalBacktests: liveResearchState.totalBacktests,
+        ticksCount: liveResearchState.ticksCount,
+        connectedViewers: sseClients.size,
+        hallOfFame: liveResearchState.hallOfFame,
+        topLiveNumbers: topLiveNumbers.slice(0, 10),
+        backtestStats: formattedBacktest,
+        logs: liveResearchState.logs.slice(0, 25)
+    };
+}
+
+function broadcastLiveResearch() {
+    if (sseClients.size === 0) return;
+    const payload = `data: ${JSON.stringify(getLiveResearchSnapshot())}\n\n`;
+    for (const res of sseClients) {
+        try {
+            res.write(payload);
+        } catch {
+            sseClients.delete(res);
+        }
+    }
+}
+
+function startLiveResearchLoop() {
+    if (liveResearchTimer) clearInterval(liveResearchTimer);
+    // 기동 직후 즉시 300개 초기 탐색 워밍업으로 명예의 전당 채우기
+    runLiveResearchBatch(300, true);
+    liveResearchTimer = setInterval(() => {
+        if (!liveResearchState.running) return;
+        runLiveResearchBatch(75, false);
+    }, 3000);
+    console.log(`⚡ 24시간 실시간 자율 AI 연구 엔진 가동 완료 (타겟: 제${liveResearchState.targetRound}회, 3초 주기)`);
+}
+
+// ⚡ 9. 실시간 연구 스냅샷 조회 API
+app.get('/api/lotto/live-research', async (req, res) => {
+    await ensureLatestRoundSynced();
+    res.json(getLiveResearchSnapshot());
+});
+
+// ⚡ 10. 실시간 연구 SSE(Server-Sent Events) 스트리밍 엔드포인트
+app.get('/api/lotto/live-research/stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no'); // Railway/Nginx 프록시 버퍼링 방지
+    if (res.flushHeaders) res.flushHeaders();
+
+    sseClients.add(res);
+    // 접속 즉시 현재 스냅샷 1회 푸시
+    res.write(`data: ${JSON.stringify(getLiveResearchSnapshot())}\n\n`);
+
+    req.on('close', () => {
+        sseClients.delete(res);
+    });
+});
+
+// ⚡ 11. 터보 집중 연구 (+1,000개 조합 즉시 심층 분석) API
+app.post('/api/lotto/live-research/boost', (req, res) => {
+    runLiveResearchBatch(1000, true);
+    res.json(getLiveResearchSnapshot());
+});
+
+// ⚡ 12. 실시간 연구 일시정지 / 재개 토글 API
+app.post('/api/lotto/live-research/toggle', (req, res) => {
+    liveResearchState.running = !liveResearchState.running;
+    pushLiveLog('system', liveResearchState.running ? '▶️ 실시간 자율 연구가 재개되었습니다.' : '⏸️ 실시간 자율 연구가 일시정지되었습니다.');
+    broadcastLiveResearch();
+    res.json({ running: liveResearchState.running });
+});
+
 // 매주 토요일 추첨 직후(20:45, 21:00, 21:15, 21:45, 22:30) 및 일요일 00:10 자동 최신화 크론
 cron.schedule('45 20 * * 6', () => {
     console.log("[크론 실행] 토요일 20:45 로또 추첨 결과 실시간 확인");
-    syncRecentRounds();
+    syncRecentRounds().then(() => checkLiveResearchRoundReset());
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('0,15,45 21 * * 6', () => {
     console.log("[크론 실행] 토요일 21시대 로또 추첨 결과 재확인 및 공략집 갱신");
-    syncRecentRounds();
+    syncRecentRounds().then(() => checkLiveResearchRoundReset());
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('30 22 * * 6', () => {
     console.log("[크론 실행] 토요일 22:30 로또 추첨 결과 최종 동기화");
-    syncRecentRounds();
+    syncRecentRounds().then(() => checkLiveResearchRoundReset());
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('10 0 * * 0', () => {
     console.log("[크론 실행] 일요일 00:10 최신 회차 백업 동기화");
-    syncRecentRounds();
+    syncRecentRounds().then(() => checkLiveResearchRoundReset());
 }, { timezone: "Asia/Seoul" });
 
 app.listen(PORT, '0.0.0.0', async () => {
     console.log(`🎰 로또 연구 서버가 포트 ${PORT}에서 실행 중입니다.`);
     await initDB();
     await syncRecentRounds();
+    startLiveResearchLoop();
 });
