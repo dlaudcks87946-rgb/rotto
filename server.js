@@ -2982,7 +2982,7 @@ function runLiveResearchBatch(batchSize = 75, isBoost = false) {
     }
 
     // 과거 50회 롤링 백테스트 실행
-    runLiveBacktestStep(isBoost ? 12 : 2);
+    runLiveBacktestStep(isBoost ? 12 : 5);
 
     liveResearchState.ticksCount++;
     liveResearchState.lastTickAt = getKstTimeStr();
@@ -3054,11 +3054,19 @@ function startLiveResearchLoop() {
     if (liveResearchTimer) clearInterval(liveResearchTimer);
     // 기동 직후 즉시 300개 초기 탐색 워밍업으로 명예의 전당 채우기
     runLiveResearchBatch(300, true);
+    // 옵션 A: 1분(60초) 에코 주기로 24시간 초경량 상시 자율 연구 (1회 180조합 + 백테스트 5회)
     liveResearchTimer = setInterval(() => {
         if (!liveResearchState.running) return;
-        runLiveResearchBatch(75, false);
-    }, 3000);
-    console.log(`⚡ 24시간 실시간 자율 AI 연구 엔진 가동 완료 (타겟: 제${liveResearchState.targetRound}회, 3초 주기)`);
+        runLiveResearchBatch(180, false);
+    }, 60 * 1000);
+    // Railway/프록시 60초 유휴 연결 끊김 방지를 위한 초경량 SSE keep-alive 핑 (25초마다 8바이트)
+    setInterval(() => {
+        if (sseClients.size === 0) return;
+        for (const res of sseClients) {
+            try { res.write(': ping\n\n'); } catch { sseClients.delete(res); }
+        }
+    }, 25 * 1000);
+    console.log(`⚡ 24시간 실시간 자율 AI 연구 엔진 가동 완료 (타겟: 제${liveResearchState.targetRound}회, 1분 에코 주기)`);
 }
 
 // ⚡ 9. 실시간 연구 스냅샷 조회 API
