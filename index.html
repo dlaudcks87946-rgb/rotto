@@ -1064,6 +1064,114 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
 .live-log-record { color: #fde047; font-weight: 700; }
 .live-log-backtest { color: #6ee7b7; }
 .live-log-system { color: #f9a8d4; font-weight: 700; }
+
+/* 💰 1등 독점 OMR 7×7 슬립지 스타일 */
+.solo-game-layout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.omr-mini-wrap {
+  background: #fff8fa;
+  border: 1.5px solid #ffb3c6;
+  border-radius: 12px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+body.dark-mode .omr-mini-wrap {
+  background: #241c38;
+  border-color: #5b4880;
+}
+.omr-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 13px);
+  gap: 2px;
+}
+.omr-mini-cell {
+  width: 13px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid #f7c5d3;
+  font-size: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c98fa0;
+  font-weight: 700;
+}
+body.dark-mode .omr-mini-cell {
+  border-color: #463866;
+  color: #7c689e;
+}
+.omr-mini-cell.marked {
+  background: #2b213a;
+  border-color: #ff5d8f;
+  color: #fff;
+  box-shadow: 0 0 4px rgba(255, 93, 143, 0.6);
+}
+body.dark-mode .omr-mini-cell.marked {
+  background: #ff5d8f;
+  color: #fff;
+}
+.omr-sheet {
+  background: #fffdfd;
+  border: 2.5px solid #ff8fa3;
+  border-radius: 18px;
+  padding: 14px;
+  max-width: 265px;
+  width: 100%;
+  box-shadow: 0 8px 20px rgba(255, 117, 140, 0.16);
+}
+body.dark-mode .omr-sheet {
+  background: #231b36;
+  border-color: #7c5ca8;
+}
+.omr-sheet-title {
+  text-align: center;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.85rem;
+  color: #ff5d8f;
+  border-bottom: 1.5px dashed #ffb3c6;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.omr-full-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.omr-cell {
+  height: 32px;
+  border-radius: 6px;
+  border: 1.5px solid #ffccd5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #d47a92;
+  background: #fff5f8;
+  transition: all 0.2s;
+}
+body.dark-mode .omr-cell {
+  background: #2d2345;
+  border-color: #4b3b70;
+  color: #a38ec4;
+}
+.omr-cell.marked {
+  background: #1f192e;
+  border-color: #1f192e;
+  color: #fff;
+  transform: scale(1.06);
+  box-shadow: 0 3px 8px rgba(31, 25, 46, 0.35);
+}
+body.dark-mode .omr-cell.marked {
+  background: linear-gradient(135deg, #ff5d8f, #a06cd5);
+  border-color: #ff9ebb;
+  color: #fff;
+}
 </style>
 </head>
 <body>
@@ -1125,6 +1233,7 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
     <button class="tab-btn active" id="tabBtnReview" onclick="switchTab('review')">🧐 최신회차 심층 복기</button>
     <button class="tab-btn" id="tabBtnNext" onclick="switchTab('next')">🔮 다음회차 전용 공략집</button>
     <button class="tab-btn" onclick="switchTab('precision')">📐 수학적 초정밀 연구소</button>
+    <button class="tab-btn" id="tabBtnSolo" onclick="switchTab('solo')">💰 1등 독점 OMR</button>
     <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 맞춤 5게임</button>
     <button class="tab-btn" onclick="switchTab('custom')">📌 고정·제외수 조합기</button>
     <button class="tab-btn" onclick="switchTab('receipt')">📱 내 복권 장부 & QR 채점</button>
@@ -1360,6 +1469,105 @@ body.dark-mode th { background: #2b2240; color: #ff9ebb; }
           </thead>
           <tbody id="slumpTableBody"></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 💰 탭: 1등 소수 독점(30억+) OMR 7×7 군집 회피 연구실 -->
+  <div id="tab-solo" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title" id="soloPanelTitle" style="color:var(--accent-gold);font-size:1.15rem">
+          💰 1등 소수 독점(30억+) OMR 7×7 군집 회피 연구실
+        </div>
+        <button class="btn-primary" style="width:auto;padding:7px 14px;font-size:0.82rem" onclick="fetchSoloJackpot(true)">🔄 독점 5게임 재추출</button>
+      </div>
+      <p id="soloSummaryDesc" style="font-size:0.83rem;color:var(--text-muted);margin-bottom:14px">
+        1등 당첨 확률은 모든 조합이 동일하지만, <b>수동 유저들이 몰리는 패턴(생일 1~31, OMR 세로·가로·대각선·좌우대칭, 7/5의 배수)</b>을 정밀 회피하면 당첨 시 N빵 없이 <b>1인당 28억~45억 원+ 독점 상금</b> 기대값이 극대화됩니다!
+      </p>
+
+      <!-- 4대 독점 회피 원칙 카드 -->
+      <div class="review-highlight-grid" style="margin-bottom:16px">
+        <div class="review-hl-card">
+          <div class="review-hl-title">🚫 생일(1~31) 몰림 차단</div>
+          <div class="review-hl-val" style="color:#ff5d8f">32~45번 2~3수+</div>
+          <div class="review-hl-sub">생일·기념일 범위(1~31) 초과 고번호 필수 배치로 수동 중복 급감</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">📐 OMR 7×7 기하학 회피</div>
+          <div class="review-hl-val" style="color:#4cc9f0">줄·대각선·대칭 0</div>
+          <div class="review-hl-sub">실제 로또 OMR 용지(7열×7행) 위 세로줄·대각선·거울대칭 차단</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">🔥 연번 심리 역이용</div>
+          <div class="review-hl-val" style="color:#ff9f1c">연번 1쌍 보너스</div>
+          <div class="review-hl-sub">사람들이 심리적으로 안 찍는 연속 번호 1쌍을 역이용해 독점력 상승</div>
+        </div>
+        <div class="review-hl-card">
+          <div class="review-hl-title">💎 배수 인기 편향 제로</div>
+          <div class="review-hl-val" style="color:#52b788">7·5배수 & AC 8+</div>
+          <div class="review-hl-sub">행운의 7배수·5배수 몰림 배제 및 고난도 AC 산술복잡도 유지</div>
+        </div>
+      </div>
+
+      <!-- 1등 독점 타겟 5게임 리스트 -->
+      <div class="panel-header" style="margin-top:8px;margin-bottom:8px">
+        <div class="panel-title" style="font-size:1rem;color:var(--accent-pink)">
+          👑 OMR 군집 회피 90점+ 최정예 독점 타겟 5게임 (미니 OMR 마킹 미리보기)
+        </div>
+      </div>
+      <div id="soloGamesList" style="margin-bottom:22px"></div>
+
+      <!-- 내 번호 OMR 7×7 독점력 정밀 진단기 -->
+      <div style="border-top:2px dashed var(--card-border);padding-top:16px">
+        <div class="panel-header" style="margin-bottom:8px">
+          <div class="panel-title" style="font-size:1rem;color:var(--accent-purple)">
+            📋 내 번호 OMR 7×7 마킹지 & 1등 독점력 정밀 검사기
+          </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px">
+          위 추천 게임의 <b>[📋 OMR 크게 보기]</b>를 누르거나 내 번호 6개를 직접 입력하면, 실제 OMR 슬립지 위 마킹 모양과 예상 1등 당첨자 수(N빵 위험도)를 즉시 분석합니다.
+        </p>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+          <input type="number" id="soloD1" class="form-input" style="width:48px" placeholder="1" min="1" max="45">
+          <input type="number" id="soloD2" class="form-input" style="width:48px" placeholder="2" min="1" max="45">
+          <input type="number" id="soloD3" class="form-input" style="width:48px" placeholder="3" min="1" max="45">
+          <input type="number" id="soloD4" class="form-input" style="width:48px" placeholder="4" min="1" max="45">
+          <input type="number" id="soloD5" class="form-input" style="width:48px" placeholder="5" min="1" max="45">
+          <input type="number" id="soloD6" class="form-input" style="width:48px" placeholder="6" min="1" max="45">
+          <button class="btn-primary" style="width:auto;padding:8px 14px;font-size:0.82rem" onclick="runSoloDiagnose()">🔍 OMR 독점력 진단</button>
+          <button class="btn-secondary" onclick="fillPopularTrapExample()">⚠️ N빵 함정 예시 체험</button>
+        </div>
+
+        <div id="soloDiagResultBox" style="display:none;margin-top:12px">
+          <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+            <!-- 실제 7×7 OMR 슬립지 시각화 -->
+            <div class="omr-sheet">
+              <div class="omr-sheet-title">🎟️ 동행복권 OMR 슬립지 (7×7 격자)</div>
+              <div class="omr-full-grid" id="soloOmrFullGrid"></div>
+            </div>
+
+            <!-- 오른쪽: 독점 점수 + 예상 1등 당첨자 + 8대 체크리스트 -->
+            <div style="flex:1;min-width:260px">
+              <div class="diag-res-box" style="margin-top:0">
+                <div class="diag-score-header">
+                  <div>
+                    <div style="font-size:0.78rem;color:var(--text-muted)">1등 독점 상금 점수 (Solo Jackpot)</div>
+                    <div class="diag-score-val" id="soloDiagScore">98점</div>
+                  </div>
+                  <div class="diag-grade-badge" id="soloDiagGrade">S등급</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                  <span style="background:rgba(255,159,28,0.16);border:1px solid #ff9f1c;color:var(--accent-gold);padding:4px 10px;border-radius:10px;font-size:0.78rem;font-weight:800" id="soloEstWinners">예상 1등: 약 6~10명</span>
+                  <span style="background:rgba(82,183,136,0.16);border:1px solid #52b788;color:var(--accent-green);padding:4px 10px;border-radius:10px;font-size:0.78rem;font-weight:800" id="soloEstPrize">예상 수령: 약 28억~45억 원+</span>
+                </div>
+                <div style="font-size:0.82rem;color:var(--text-main);font-weight:700;margin-bottom:10px" id="soloDiagSummary"></div>
+                <div id="soloDiagChecks"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1799,7 +2007,7 @@ let drawing = false;
 
 // 탭 전환
 function switchTab(tabId) {
-  const tabs = ['live', 'review', 'next', 'precision', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
+  const tabs = ['live', 'review', 'next', 'precision', 'solo', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
   tabs.forEach(t => {
     const el = $('tab-' + t);
     if (el) el.style.display = t === tabId ? 'block' : 'none';
@@ -1812,6 +2020,9 @@ function switchTab(tabId) {
   }
   if (tabId === 'precision' && !currentPrecisionData) {
     fetchPrecisionData();
+  }
+  if (tabId === 'solo' && !currentSoloData) {
+    fetchSoloJackpot();
   }
   if (tabId === 'live' && !liveEventSource) {
     connectLiveResearchStream();
@@ -3299,6 +3510,171 @@ async function toggleLiveResearch() {
 
 // 페이지 시작 시 실시간 LIVE 연구 스트림 자동 연결
 connectLiveResearchStream();
+
+// ================= 💰 1등 소수 독점(30억+) OMR 7×7 군집 회피 연구실 =================
+let currentSoloData = null;
+
+function renderOmrMiniHtml(nums) {
+  const set = new Set(nums);
+  let cells = '';
+  for (let n = 1; n <= 45; n++) {
+    cells += `<div class="omr-mini-cell ${set.has(n) ? 'marked' : ''}">${n}</div>`;
+  }
+  return `<div class="omr-mini-wrap" title="실제 동행복권 7×7 OMR 배치 미리보기"><div class="omr-mini-grid">${cells}</div></div>`;
+}
+
+function renderOmrFullGrid(nums) {
+  const grid = $('soloOmrFullGrid');
+  if (!grid) return;
+  const set = new Set(nums);
+  grid.innerHTML = '';
+  for (let n = 1; n <= 45; n++) {
+    const cell = document.createElement('div');
+    cell.className = `omr-cell ${set.has(n) ? 'marked' : ''}`;
+    cell.textContent = n;
+    grid.appendChild(cell);
+  }
+}
+
+async function fetchSoloJackpot(force = false) {
+  if (currentSoloData && !force) return;
+  const listEl = $('soloGamesList');
+  if (listEl) {
+    listEl.innerHTML = '<div style="text-align:center;padding:18px;color:var(--text-muted)"><span class="loading-spinner"></span> OMR 7×7 세로줄·대각선·대칭·생일 편향 회피 1,200개 후보 정밀 심사 중...</div>';
+  }
+  try {
+    const res = await fetch('/api/lotto/solo-jackpot');
+    const data = await res.json();
+    currentSoloData = data;
+
+    if (data.targetRound && $('soloPanelTitle')) {
+      $('soloPanelTitle').textContent = `💰 제${data.targetRound}회 1등 소수 독점(30억+) OMR 7×7 군집 회피 연구실`;
+    }
+    if (data.summary && $('soloSummaryDesc')) {
+      $('soloSummaryDesc').textContent = data.summary;
+    }
+
+    if (listEl && Array.isArray(data.games)) {
+      listEl.innerHTML = '';
+      data.games.forEach((g, idx) => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        const checksHtml = Array.isArray(g.checklist) && g.checklist.length > 0
+          ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${g.checklist.map(c => `<span style="background:rgba(82,183,136,0.14);border:1px solid rgba(82,183,136,0.45);color:var(--accent-green);padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${c}</span>`).join('')}</div>`
+          : '';
+        card.innerHTML = `
+          <div class="solo-game-layout">
+            <div style="flex:1;min-width:250px">
+              <div class="game-header">
+                <div class="game-title">
+                  <span style="color:var(--accent-gold);font-weight:800">${g.label}</span>
+                  <span>${g.name}</span>
+                  <span style="background:linear-gradient(135deg,#ff9f1c,#ff5d8f);color:#fff;padding:3px 9px;border-radius:12px;font-size:0.72rem;font-weight:800">👑 독점력 ${g.soloScore}점(${g.grade})</span>
+                  <span style="background:rgba(46,196,182,0.16);border:1px solid #2ec4b6;color:var(--accent-cyan);padding:2px 8px;border-radius:10px;font-size:0.72rem;font-weight:700">${g.estimatedWinners} · ${g.estimatedPrize}</span>
+                </div>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px">${g.desc}</div>
+              <div class="balls-row" style="margin-bottom:6px">
+                ${g.numbers.map(n => `<div class="ball ${ballColor(n)} pop">${n}</div>`).join('')}
+                <button class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;margin-left:4px" onclick='inspectGameOnOmr(${JSON.stringify(g.numbers)})'>📋 OMR 크게 보기</button>
+              </div>
+              <div class="game-meta">
+                <span>총합: <b>${g.sum}</b></span>
+                <span>•</span>
+                <span>홀짝: <b>${g.oddEven}</b></span>
+                <span>•</span>
+                <span>AC: <b style="color:#ffb703">${g.ac}</b></span>
+                <span>•</span>
+                <span>32번+: <b style="color:#ff5d8f">${g.omrMetrics.high32Plus}수</b></span>
+                <span>•</span>
+                <span>세로/가로/대각: <b style="color:#4cc9f0">${g.omrMetrics.maxSameCol}/${g.omrMetrics.maxSameRow}/${g.omrMetrics.maxDiag}</b></span>
+                <span>•</span>
+                <span>공략정합: <b>${g.alignmentScore}점</b></span>
+              </div>
+              ${checksHtml}
+            </div>
+            ${renderOmrMiniHtml(g.numbers)}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      // 첫 번째 독점 게임을 하단 OMR 진단기에 자동 프리뷰
+      if (data.games[0]) {
+        inspectGameOnOmr(data.games[0].numbers, false);
+      }
+    }
+  } catch (e) {
+    if (listEl) listEl.innerHTML = `<div style="color:#f87171;text-align:center">독점 조합 로드 실패: ${e.message}</div>`;
+  }
+}
+
+function inspectGameOnOmr(nums, scrollToBox = true) {
+  nums.forEach((n, idx) => {
+    const inp = $('soloD' + (idx + 1));
+    if (inp) inp.value = n;
+  });
+  runSoloDiagnose();
+  if (scrollToBox && $('soloDiagResultBox')) {
+    $('soloDiagResultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function fillPopularTrapExample() {
+  // 생일(1~31) + 7의 배수 + OMR 세로줄(7열) 함정 예시
+  [1, 7, 14, 21, 28, 30].forEach((n, idx) => {
+    const inp = $('soloD' + (idx + 1));
+    if (inp) inp.value = n;
+  });
+  runSoloDiagnose();
+}
+
+async function runSoloDiagnose() {
+  const nums = [];
+  for (let i = 1; i <= 6; i++) {
+    const v = parseInt($('soloD' + i).value);
+    if (!isNaN(v)) nums.push(v);
+  }
+  if (nums.length !== 6 || new Set(nums).size !== 6) {
+    alert('1~45 사이의 서로 다른 숫자 6개를 입력해주세요.');
+    return;
+  }
+  try {
+    const res = await fetch('/api/lotto/solo-diagnose', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ numbers: nums })
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+
+    $('soloDiagResultBox').style.display = 'block';
+    renderOmrFullGrid(data.numbers);
+    $('soloDiagScore').textContent = `${data.soloScore}점`;
+    $('soloDiagGrade').textContent = `${data.grade}등급`;
+    $('soloEstWinners').textContent = `예상 1등: ${data.estimatedWinners}`;
+    $('soloEstPrize').textContent = `예상 수령: ${data.estimatedPrize}`;
+    $('soloDiagSummary').textContent = data.summary;
+
+    const checksEl = $('soloDiagChecks');
+    checksEl.innerHTML = '';
+    data.checks.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'check-row';
+      const penText = c.penalty > 0 ? `+${c.penalty}점` : c.penalty < 0 ? `${c.penalty}점` : '만점';
+      row.innerHTML = `
+        <div style="font-weight:700;color:var(--text-main);font-size:0.8rem">${c.name}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:0.74rem;color:var(--text-muted)">${c.detail}</span>
+          <span class="${c.pass ? 'check-pass' : 'check-fail'}">${c.pass ? '✔ ' + penText : '✖ ' + penText}</span>
+        </div>
+      `;
+      checksEl.appendChild(row);
+    });
+  } catch (e) {
+    alert('OMR 진단 통신 오류: ' + e.message);
+  }
+}
 
 </script>
 </body>

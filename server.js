@@ -923,24 +923,337 @@ function calculateMathematicalPrecision(historyList) {
     };
 }
 
-// 📐 군집 회피(Anti-Herd / Solo Jackpot Index) 계산기
-function calculateSoloScore(nums) {
-    let score = 100;
-    const under31 = nums.filter(n => n <= 31).length;
-    if (under31 >= 5) score -= 20; // 생일 몰림 편향
-    if (under31 === 6) score -= 15;
-
-    const mult7 = nums.filter(n => n % 7 === 0).length;
-    if (mult7 >= 3) score -= 15; // 행운의 7 편향
-
-    const sorted = [...nums].sort((a, b) => a - b);
-    let consecutivePairs = 0;
-    for (let i = 0; i < sorted.length - 1; i++) {
-        if (sorted[i + 1] === sorted[i] + 1) consecutivePairs++;
+// 💰 [OMR 7×7 격자 군집 회피 & 1등 독점 상금(30억+) 정밀 분석 엔진]
+function calculateAdvancedSoloScore(nums, historyList = []) {
+    if (!Array.isArray(nums) || nums.length !== 6) {
+        return { error: "정확히 6개의 번호가 필요합니다." };
     }
-    if (consecutivePairs >= 2) score -= 10;
-    if (consecutivePairs === 0) score -= 5;
-    return Math.max(score, 45);
+    const sorted = [...nums].map(Number).sort((a, b) => a - b);
+    if (new Set(sorted).size !== 6 || sorted.some(n => isNaN(n) || n < 1 || n > 45)) {
+        return { error: "1부터 45 사이의 중복 없는 6개 숫자여야 합니다." };
+    }
+
+    let score = 100;
+    const checks = [];
+
+    // OMR 7열×7행 좌표 매핑 (실제 동행복권 슬립지 기준)
+    const coords = sorted.map(n => ({
+        n,
+        row: Math.floor((n - 1) / 7), // 0~6
+        col: (n - 1) % 7              // 0~6
+    }));
+
+    // 1. 생일/기념일 편향 (1~31번 몰림 vs 32~45번 고번호)
+    const high32Plus = sorted.filter(n => n >= 32).length;
+    if (high32Plus === 0) {
+        score -= 26;
+        checks.push({ name: "생일(1~31) 몰림 회피", pass: false, penalty: -26, detail: "32~45번 고번호 0개 (생일 유저 대거 중복 위험!)" });
+    } else if (high32Plus === 1) {
+        score -= 12;
+        checks.push({ name: "생일(1~31) 몰림 회피", pass: false, penalty: -12, detail: "32~45번 고번호 1개 (다소 생일권 편중)" });
+    } else {
+        checks.push({ name: "생일(1~31) 몰림 회피", pass: true, penalty: 0, detail: `32~45번 고번호 ${high32Plus}개 포함 (생일 편향 완벽 탈출)` });
+    }
+
+    // 2. OMR 세로줄(같은 열 col) 몰림 검사
+    const colCounts = Array(7).fill(0);
+    coords.forEach(c => colCounts[c.col]++);
+    const maxSameCol = Math.max(...colCounts);
+    if (maxSameCol >= 4) {
+        score -= 24;
+        checks.push({ name: "OMR 세로줄(같은 열) 회피", pass: false, penalty: -24, detail: `같은 세로열에 ${maxSameCol}수 집중 (세로 마킹 인기 패턴)` });
+    } else if (maxSameCol === 3) {
+        score -= 13;
+        checks.push({ name: "OMR 세로줄(같은 열) 회피", pass: false, penalty: -13, detail: `같은 세로열에 3수 집중 (약한 세로줄 편향)` });
+    } else {
+        checks.push({ name: "OMR 세로줄(같은 열) 회피", pass: true, penalty: 0, detail: `동일 세로열 최대 ${maxSameCol}수 (완벽 분산)` });
+    }
+
+    // 3. OMR 가로줄(같은 행 row) 몰림 검사
+    const rowCounts = Array(7).fill(0);
+    coords.forEach(c => rowCounts[c.row]++);
+    const maxSameRow = Math.max(...rowCounts);
+    if (maxSameRow >= 4) {
+        score -= 20;
+        checks.push({ name: "OMR 가로줄(같은 행) 회피", pass: false, penalty: -20, detail: `같은 가로행에 ${maxSameRow}수 집중 (가로 한줄 마킹 패턴)` });
+    } else if (maxSameRow === 3) {
+        score -= 9;
+        checks.push({ name: "OMR 가로줄(같은 행) 회피", pass: false, penalty: -9, detail: `같은 가로행에 3수 집중` });
+    } else {
+        checks.push({ name: "OMR 가로줄(같은 행) 회피", pass: true, penalty: 0, detail: `동일 가로행 최대 ${maxSameRow}수 (불규칙 우수)` });
+    }
+
+    // 4. OMR 대각선(row-col 또는 row+col) 직선 마킹 검사
+    const diagMain = {};
+    const diagAnti = {};
+    coords.forEach(c => {
+        const d1 = c.row - c.col;
+        const d2 = c.row + c.col;
+        diagMain[d1] = (diagMain[d1] || 0) + 1;
+        diagAnti[d2] = (diagAnti[d2] || 0) + 1;
+    });
+    const maxDiag = Math.max(...Object.values(diagMain), ...Object.values(diagAnti));
+    if (maxDiag >= 4) {
+        score -= 22;
+        checks.push({ name: "OMR 대각선 패턴 회피", pass: false, penalty: -22, detail: `동일 대각선 위 ${maxDiag}수 배열 (대각선 마킹 편향)` });
+    } else if (maxDiag === 3) {
+        score -= 10;
+        checks.push({ name: "OMR 대각선 패턴 회피", pass: false, penalty: -10, detail: `동일 대각선 위 3수 배열` });
+    } else {
+        checks.push({ name: "OMR 대각선 패턴 회피", pass: true, penalty: 0, detail: `대각선 최대 ${maxDiag}수 (직선 편향 제로)` });
+    }
+
+    // 5. OMR 좌우 대칭(Mirror Symmetry) 검사
+    const coordSet = new Set(coords.map(c => `${c.row},${c.col}`));
+    let symmetryPairs = 0;
+    coords.forEach(c => {
+        const mirrorCol = 6 - c.col;
+        if (c.col < 3 && coordSet.has(`${c.row},${mirrorCol}`)) symmetryPairs++;
+    });
+    if (symmetryPairs >= 2) {
+        score -= 12;
+        checks.push({ name: "OMR 좌우 대칭(도형) 회피", pass: false, penalty: -12, detail: `좌우 거울 대칭 ${symmetryPairs}쌍 (예쁜 도형 마킹 편향)` });
+    } else {
+        checks.push({ name: "OMR 좌우 대칭(도형) 회피", pass: true, penalty: 0, detail: `좌우 대칭 ${symmetryPairs}쌍 (완전 비대칭)` });
+    }
+
+    // 6. 7의 배수 & 5의 배수(행운수/끝수 0·5) 편향 검사
+    const mult7 = sorted.filter(n => n % 7 === 0).length;
+    const mult5 = sorted.filter(n => n % 5 === 0).length;
+    if (mult7 >= 3 || mult5 >= 3) {
+        const pen = (mult7 >= 3 ? 16 : 0) + (mult5 >= 3 ? 12 : 0);
+        score -= pen;
+        checks.push({ name: "7·5의 배수 인기수 회피", pass: false, penalty: -pen, detail: `7배수 ${mult7}개 · 5배수 ${mult5}개 (배수 인기 편향)` });
+    } else if (mult7 === 2) {
+        score -= 5;
+        checks.push({ name: "7·5의 배수 인기수 회피", pass: true, penalty: -5, detail: `7배수 2개 · 5배수 ${mult5}개 (양호)` });
+    } else {
+        checks.push({ name: "7·5의 배수 인기수 회피", pass: true, penalty: 0, detail: `7배수 ${mult7}개 · 5배수 ${mult5}개 (인기 배수 완벽 회피)` });
+    }
+
+    // 7. 연번 심리 역이용 (수동 유저는 연번을 기피 → 1쌍 포함 시 독점력 가산!)
+    const consecPairs = countConsecutivePairs(sorted);
+    let hasTripleConsec = false;
+    for (let i = 0; i < 4; i++) {
+        if (sorted[i + 1] === sorted[i] + 1 && sorted[i + 2] === sorted[i] + 2) hasTripleConsec = true;
+    }
+    if (hasTripleConsec) {
+        score -= 10;
+        checks.push({ name: "연번 심리 역이용", pass: false, penalty: -10, detail: "3연번 이상 (과도한 연번)" });
+    } else if (consecPairs === 1) {
+        score = Math.min(100, score + 4);
+        checks.push({ name: "연번 심리 역이용", pass: true, penalty: +4, detail: "연번 1쌍 포함! (수동 기피 심리를 역이용해 독점력 +4)" });
+    } else if (consecPairs === 2) {
+        score = Math.min(100, score + 2);
+        checks.push({ name: "연번 심리 역이용", pass: true, penalty: +2, detail: "연번 2쌍 포함 (비인기 특수 패턴)" });
+    } else {
+        score -= 4;
+        checks.push({ name: "연번 심리 역이용", pass: true, penalty: -4, detail: "연번 0쌍 (일반 분산형, 독점 보너스 없음)" });
+    }
+
+    // 8. AC 산술복잡도 & 직전 회차 모방 회피
+    const ac = calculateAC(sorted);
+    const latestNums = historyList[0]?.nums || [];
+    const prevOverlap = sorted.filter(n => latestNums.includes(n)).length;
+    if (ac < 6 || prevOverlap >= 3) {
+        const pen = (ac < 6 ? 12 : 0) + (prevOverlap >= 3 ? 10 : 0);
+        score -= pen;
+        checks.push({ name: "고난도 AC & 직전 모방 회피", pass: false, penalty: -pen, detail: `AC ${ac} · 직전 중복 ${prevOverlap}수 (단순/모방 패턴 주의)` });
+    } else {
+        checks.push({ name: "고난도 AC & 직전 모방 회피", pass: true, penalty: 0, detail: `AC ${ac} · 직전 중복 ${prevOverlap}수 (고난도 비인기 구조)` });
+    }
+
+    const finalScore = Math.max(25, Math.min(100, Math.round(score)));
+    let grade = 'S', estimatedWinners = '약 6 ~ 10명', estimatedPrize = '약 28억 ~ 45억 원+', summary = '👑 수동 중복이 극도로 적은 최상급 1등 독점 타겟 조합입니다!';
+    if (finalScore < 65) {
+        grade = 'C';
+        estimatedWinners = '약 25 ~ 50명+';
+        estimatedPrize = '약 5억 ~ 11억 원 (N빵 주의)';
+        summary = '⚠️ 대중이 많이 찍는 인기 패턴(생일·줄긋기·배수)과 겹쳐 1등 당첨 시 배당이 분산될 위험이 큽니다.';
+    } else if (finalScore < 80) {
+        grade = 'B';
+        estimatedWinners = '약 15 ~ 24명';
+        estimatedPrize = '약 12억 ~ 19억 원';
+        summary = '🙂 무난한 조합이지만 일부 인기 패턴 요소가 섞여 있습니다.';
+    } else if (finalScore < 92) {
+        grade = 'A';
+        estimatedWinners = '약 10 ~ 14명';
+        estimatedPrize = '약 20억 ~ 28억 원';
+        summary = '✨ 대중 편향을 대부분 회피한 소수 당첨 유리 조합입니다.';
+    }
+
+    return {
+        numbers: sorted,
+        soloScore: finalScore,
+        grade,
+        estimatedWinners,
+        estimatedPrize,
+        summary,
+        omrMetrics: {
+            maxSameCol,
+            maxSameRow,
+            maxDiag,
+            symmetryPairs,
+            high32Plus,
+            consecPairs,
+            ac
+        },
+        checks
+    };
+}
+
+// 📐 군집 회피(Anti-Herd / Solo Jackpot Index) 간편 래퍼
+function calculateSoloScore(nums, historyList = []) {
+    const res = calculateAdvancedSoloScore(nums, historyList);
+    return res.soloScore || 60;
+}
+
+// 💰 [1등 소수 독점(30억+) 전용 OMR 강화 추천 5게임 생성기]
+function generateSoloJackpotGames(historyList) {
+    const bp = buildNextRoundBlueprint(historyList);
+    const intervalSlots = calculateIntervalSlots(historyList);
+    const all = Array.from({ length: 45 }, (_, i) => i + 1);
+    const high32Pool = all.filter(n => n >= 32);
+    const s40Pool = all.filter(n => n >= 41);
+    const longColdPool = [...intervalSlots.slot11_plus, ...intervalSlots.slot6_10];
+
+    const strategies = [
+        {
+            label: "독점 게임 A",
+            name: "👑 OMR 완전 비대칭 + 고번호(32~45) 3수 독점형",
+            desc: "생일(1~31) 몰림 완벽 차단! 32~45번 3수 + OMR 세로/가로/대각선/대칭 제로",
+            makeCand: () => {
+                const s = new Set();
+                [...high32Pool].sort(() => Math.random() - 0.5).slice(0, 3).forEach(n => s.add(n));
+                if (bp.missingSections?.length) {
+                    const ms = bp.missingSections[0];
+                    const mp = all.filter(n => n >= ms.min && n <= ms.max);
+                    s.add(mp[Math.floor(Math.random() * mp.length)]);
+                }
+                while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+                return Array.from(s).sort((a, b) => a - b);
+            }
+        },
+        {
+            label: "독점 게임 B",
+            name: "🔥 연번 심리 역이용 + 고난도 AC 9+형",
+            desc: "수동 유저가 기피하는 연번 1쌍(30~40번대 우선) + AC 9 이상 극대화",
+            makeCand: () => {
+                const s = new Set();
+                const base = Math.random() < 0.65 ? (22 + Math.floor(Math.random() * 22)) : (Math.floor(Math.random() * 44) + 1);
+                s.add(base); s.add(base + 1);
+                [...high32Pool].sort(() => Math.random() - 0.5).slice(0, 2).forEach(n => s.add(n));
+                while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+                return Array.from(s).sort((a, b) => a - b);
+            }
+        },
+        {
+            label: "독점 게임 C",
+            name: `🎯 제${bp.targetRound}회 공략집 정합 + 독점 95점 하이브리드형`,
+            desc: `제${bp.targetRound}회 멸구간 반등·황금 총합을 유지하면서 OMR 대중 패턴을 원천 배제`,
+            makeCand: () => {
+                const s = new Set();
+                (bp.missingSections || []).forEach(sec => {
+                    const mp = all.filter(n => n >= sec.min && n <= sec.max);
+                    if (mp.length) s.add(mp[Math.floor(Math.random() * mp.length)]);
+                });
+                [...high32Pool].sort(() => Math.random() - 0.5).slice(0, 2).forEach(n => s.add(n));
+                while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+                return Array.from(s).sort((a, b) => a - b);
+            }
+        },
+        {
+            label: "독점 게임 D",
+            name: "🧊 장기 미출(Cold·Frozen) 비인기 독점 탈출형",
+            desc: "장기 미출수 3수 집중 + 고번호 2수 이상 결합해 수동 중복을 극소화",
+            makeCand: () => {
+                const s = new Set();
+                [...longColdPool].sort(() => Math.random() - 0.5).slice(0, 3).forEach(n => s.add(n));
+                [...high32Pool].sort(() => Math.random() - 0.5).slice(0, 2).forEach(n => s.add(n));
+                while (s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+                return Array.from(s).sort((a, b) => a - b);
+            }
+        },
+        {
+            label: "독점 게임 E",
+            name: "💎 40번대 포함 + 배수 편향 제로 초희귀형",
+            desc: "41~45번 포함 + 7·5의 배수 최소화 + OMR 비대칭 완전 분산",
+            makeCand: () => {
+                const s = new Set();
+                s.add(s40Pool[Math.floor(Math.random() * s40Pool.length)]);
+                const nonMultPool = all.filter(n => n % 7 !== 0 && n % 5 !== 0);
+                while (s.size < 6) s.add(nonMultPool[Math.floor(Math.random() * nonMultPool.length)]);
+                return Array.from(s).sort((a, b) => a - b);
+            }
+        }
+    ];
+
+    const pickedPortfolio = [];
+    const games = strategies.map(st => {
+        let best = null;
+        let reviewed = 0;
+        const seen = new Set();
+
+        for (let iter = 0; iter < 3000 && reviewed < 240; iter++) {
+            const arr = st.makeCand();
+            if (!arr || arr.length !== 6) continue;
+            const key = arr.join('-');
+            if (seen.has(key)) continue;
+
+            // 기본 품질 필터 (3연번 금지, 4수 구간 금지)
+            let triple = false;
+            for (let i = 0; i < 4; i++) if (arr[i + 1] === arr[i] + 1 && arr[i + 2] === arr[i] + 2) triple = true;
+            if (triple) continue;
+
+            const ac = calculateAC(arr);
+            if (ac < 7) continue;
+
+            seen.add(key);
+            reviewed++;
+
+            const soloRes = calculateAdvancedSoloScore(arr, historyList);
+            if (soloRes.soloScore < 88) continue;
+
+            const bpRes = scoreComboAgainstBlueprint(arr, bp, pickedPortfolio);
+            const total = soloRes.soloScore * 1.8 + bpRes.score;
+            if (!best || total > best.total) {
+                best = { arr, soloRes, bpRes, total };
+            }
+        }
+
+        const finalArr = best ? best.arr : [4, 17, 23, 24, 38, 44];
+        const finalSolo = best ? best.soloRes : calculateAdvancedSoloScore(finalArr, historyList);
+        const finalBp = best ? best.bpRes : scoreComboAgainstBlueprint(finalArr, bp, pickedPortfolio);
+        pickedPortfolio.push(finalArr);
+
+        const sum = finalArr.reduce((a, b) => a + b, 0);
+        const odd = finalArr.filter(n => n % 2 === 1).length;
+        return {
+            label: st.label,
+            name: st.name,
+            desc: st.desc,
+            numbers: finalArr,
+            sum,
+            oddEven: `${odd}:${6 - odd}`,
+            ac: calculateAC(finalArr),
+            soloScore: finalSolo.soloScore,
+            grade: finalSolo.grade,
+            estimatedWinners: finalSolo.estimatedWinners,
+            estimatedPrize: finalSolo.estimatedPrize,
+            omrMetrics: finalSolo.omrMetrics,
+            checks: finalSolo.checks,
+            alignmentScore: finalBp.alignmentScore,
+            checklist: finalBp.checklist,
+            reviewedCount: reviewed
+        };
+    });
+
+    return {
+        targetRound: bp.targetRound,
+        basedOnRound: bp.basedOnRound,
+        summary: `OMR 7×7 격자 세로줄·가로줄·대각선·좌우대칭과 생일(1~31) 몰림·7/5배수 편향을 정밀 회피하여 제${bp.targetRound}회 1등 소수 독점(30억~45억+)을 노리는 최정예 5게임입니다.`,
+        games
+    };
 }
 
 // 📐 [수학적 초정밀 엔진] 2. 8중 엄격 통계 필터 + 직전 회차 패인 보완 기반 수학 정밀 5게임 생성기
@@ -2645,6 +2958,23 @@ app.get('/api/lotto/math-precision', async (req, res) => {
 app.get('/api/lotto/math-recommend', (req, res) => {
     const games = generateMathematicalPrecisionGames(memoryHistory);
     res.json(games);
+});
+
+// 💰 4-9. 1등 소수 독점(30억+) OMR 강화 필터 5게임 추천 API
+app.get('/api/lotto/solo-jackpot', async (req, res) => {
+    await ensureLatestRoundSynced();
+    const result = generateSoloJackpotGames(memoryHistory);
+    res.json(result);
+});
+
+// 💰 4-10. 내 번호 OMR 7×7 격자 군집 회피 & 1등 독점력 정밀 진단 API
+app.post('/api/lotto/solo-diagnose', (req, res) => {
+    const { numbers } = req.body;
+    if (!numbers || !Array.isArray(numbers)) {
+        return res.status(400).json({ error: "검사할 6개 번호 배열이 필요합니다." });
+    }
+    const result = calculateAdvancedSoloScore(numbers, memoryHistory);
+    res.json(result);
 });
 
 // 5. 연구 기반 AI 맞춤 추천 번호 5게임
