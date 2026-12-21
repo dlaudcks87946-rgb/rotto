@@ -1172,10 +1172,238 @@ body.dark-mode .omr-cell.marked {
   border-color: #ff9ebb;
   color: #fff;
 }
+
+/* 📝 우측 사이드 스티키 메모장 레이아웃 */
+.page-layout {
+  width: 100%;
+  max-width: 1210px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+}
+.page-layout .wrap {
+  flex: 1;
+  min-width: 0;
+  max-width: 880px;
+}
+.memo-sidebar {
+  width: 300px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 18px;
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(255, 252, 245, 0.94);
+  backdrop-filter: blur(12px);
+  border: 2.5px solid #ffd6e5;
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 12px 30px rgba(255, 140, 180, 0.2);
+  overflow-y: auto;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  z-index: 90;
+}
+body.dark-mode .memo-sidebar {
+  background: rgba(33, 28, 52, 0.95);
+  border-color: #54427a;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.memo-sidebar.collapsed {
+  display: none;
+}
+.memo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px dashed var(--card-border);
+  padding-bottom: 8px;
+}
+.memo-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 1.02rem;
+  color: #ff5d8f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.memo-save-badge {
+  font-size: 0.7rem;
+  color: #2a9d8f;
+  font-weight: 700;
+}
+.memo-toolbar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.memo-tool-btn {
+  flex: 1;
+  min-width: 68px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  border: 1.5px solid var(--card-border);
+  background: #fff;
+  color: var(--text-main);
+  font-family: 'Jua', 'Pretendard', sans-serif;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+body.dark-mode .memo-tool-btn {
+  background: #271f3e;
+  border-color: #4d3c73;
+  color: #e9d8fd;
+}
+.memo-tool-btn:hover {
+  background: #fff0f5;
+  border-color: #ff8fa3;
+  transform: translateY(-1px);
+}
+body.dark-mode .memo-tool-btn:hover {
+  background: #362b54;
+}
+.memo-textarea {
+  width: 100%;
+  min-height: 210px;
+  resize: vertical;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 2px solid #ffe0eb;
+  background: #fffdf7;
+  color: var(--text-main);
+  font-family: 'Pretendard', sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  outline: none;
+  background-image: repeating-linear-gradient(transparent, transparent 26px, rgba(255, 182, 193, 0.22) 26px, rgba(255, 182, 193, 0.22) 27px);
+}
+.memo-textarea:focus {
+  border-color: #ff5d8f;
+  box-shadow: 0 0 0 3px rgba(255, 93, 143, 0.14);
+}
+body.dark-mode .memo-textarea {
+  background-color: #1e1830;
+  border-color: #4a3b6e;
+  color: #f5edf7;
+  background-image: repeating-linear-gradient(transparent, transparent 26px, rgba(160, 108, 213, 0.16) 26px, rgba(160, 108, 213, 0.16) 27px);
+}
+.quick-note-box {
+  border-top: 2px dashed var(--card-border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quick-note-input-row {
+  display: flex;
+  gap: 5px;
+}
+.quick-note-input {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  outline: none;
+}
+.quick-note-input:focus { border-color: #ff5d8f; }
+.quick-note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.quick-note-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #fff4c9;
+  border: 1.5px solid #ffe08a;
+  color: #4a3832;
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+body.dark-mode .quick-note-item {
+  background: #2f2647;
+  border-color: #5a4685;
+  color: #f5edf7;
+}
+.quick-note-item.done span {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.quick-note-del {
+  background: transparent;
+  border: none;
+  color: #ff5d8f;
+  font-weight: 800;
+  cursor: pointer;
+  font-size: 0.82rem;
+  padding: 0 3px;
+}
+.memo-fab-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 95;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 26px;
+  border: 2px solid #ffd6e5;
+  background: linear-gradient(135deg, #ff758c 0%, #ff9f1c 100%);
+  color: #fff;
+  font-family: 'Jua', sans-serif;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(255, 117, 140, 0.45);
+  transition: transform 0.2s;
+}
+.memo-fab-btn:hover { transform: scale(1.06); }
+.memo-fab-btn.visible { display: inline-flex; }
+.memo-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 15, 35, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 88;
+}
+.memo-backdrop.open { display: block; }
+
+@media (max-width: 1119px) {
+  .memo-sidebar {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    max-height: none;
+    width: min(320px, calc(100vw - 28px));
+    display: none;
+  }
+  .memo-sidebar.mobile-open {
+    display: flex;
+  }
+  .memo-fab-btn {
+    display: inline-flex;
+  }
+}
 </style>
 </head>
 <body>
 
+<div class="page-layout">
 <div class="wrap">
   <header>
     <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleCuteTheme()">🎀 밤하늘 테마</button>
@@ -1987,6 +2215,41 @@ body.dark-mode .omr-cell.marked {
     </div>
   </div>
 </div>
+
+<!-- 📝 우측 옆 고정 스티키 메모장 사이드바 -->
+<aside class="memo-sidebar" id="memoSidebar">
+  <div class="memo-header">
+    <div>
+      <div class="memo-title">📝 내 로또 메모장</div>
+      <div class="memo-save-badge" id="memoSaveStatus">💾 브라우저 자동 저장</div>
+    </div>
+    <button class="memo-tool-btn" style="flex:0;min-width:auto;padding:4px 9px" onclick="toggleMemoSidebar()" title="메모장 접기/닫기">✕ 접기</button>
+  </div>
+
+  <div class="memo-toolbar">
+    <button class="memo-tool-btn" onclick="insertMemoRoundStamp()">📌 회차 스탬프</button>
+    <button class="memo-tool-btn" onclick="copyMemoText()">📋 복사</button>
+    <button class="memo-tool-btn" onclick="clearMemoText()">🗑️ 비우기</button>
+  </div>
+
+  <textarea id="freeMemoInput" class="memo-textarea" placeholder="여기에 후보 번호, 제외수, 이번 주 공략 메모, 예산 등을 자유롭게 적어보세요!&#10;&#10;예)&#10;- 고정 후보: 7, 23&#10;- 제외수: 41&#10;- 이번 주 예산: 5,000원"></textarea>
+
+  <div class="quick-note-box">
+    <div style="font-family:'Jua',sans-serif;font-size:0.86rem;color:var(--accent-gold);display:flex;justify-content:space-between;align-items:center">
+      <span>🗒️ 포스트잇 체크 메모</span>
+      <span id="quickNoteCount" style="font-size:0.72rem;color:var(--text-muted)">0개</span>
+    </div>
+    <div class="quick-note-input-row">
+      <input type="text" id="quickNoteInput" class="quick-note-input" placeholder="짧은 메모 입력 후 Enter..." onkeydown="if(event.key==='Enter') addQuickNote()">
+      <button class="memo-tool-btn" style="flex:0;min-width:auto;padding:6px 10px;background:#ff758c;color:#fff;border-color:#ff758c" onclick="addQuickNote()">추가</button>
+    </div>
+    <div class="quick-note-list" id="quickNoteList"></div>
+  </div>
+</aside>
+</div>
+
+<div class="memo-backdrop" id="memoBackdrop" onclick="toggleMemoSidebar()"></div>
+<button class="memo-fab-btn" id="memoFabBtn" onclick="toggleMemoSidebar()">📝 메모장 열기</button>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -3675,6 +3938,157 @@ async function runSoloDiagnose() {
     alert('OMR 진단 통신 오류: ' + e.message);
   }
 }
+
+// ================= 📝 우측 사이드 스티키 메모장 & 포스트잇 로직 =================
+const MEMO_STORAGE_KEY = 'lotto_lab_free_memo_v1';
+const NOTES_STORAGE_KEY = 'lotto_lab_quick_notes_v1';
+const MEMO_COLLAPSED_KEY = 'lotto_lab_memo_collapsed_v1';
+let quickNotes = [];
+let memoSaveTimer = null;
+
+function initSideMemo() {
+  const textarea = $('freeMemoInput');
+  if (textarea) {
+    const saved = localStorage.getItem(MEMO_STORAGE_KEY);
+    if (saved !== null) textarea.value = saved;
+
+    textarea.addEventListener('input', () => {
+      if ($('memoSaveStatus')) $('memoSaveStatus').textContent = '✏️ 입력 중...';
+      clearTimeout(memoSaveTimer);
+      memoSaveTimer = setTimeout(() => {
+        localStorage.setItem(MEMO_STORAGE_KEY, textarea.value);
+        const nowStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+        if ($('memoSaveStatus')) $('memoSaveStatus').textContent = `💾 자동 저장됨 (${nowStr})`;
+      }, 250);
+    });
+  }
+
+  try {
+    const rawNotes = localStorage.getItem(NOTES_STORAGE_KEY);
+    quickNotes = rawNotes ? JSON.parse(rawNotes) : [];
+  } catch {
+    quickNotes = [];
+  }
+  renderQuickNotes();
+
+  // 데스크톱 접힘 상태 복원
+  if (window.innerWidth >= 1120 && localStorage.getItem(MEMO_COLLAPSED_KEY) === 'true') {
+    $('memoSidebar')?.classList.add('collapsed');
+    $('memoFabBtn')?.classList.add('visible');
+  }
+}
+
+function toggleMemoSidebar() {
+  const sidebar = $('memoSidebar');
+  const backdrop = $('memoBackdrop');
+  const fab = $('memoFabBtn');
+  if (!sidebar) return;
+
+  if (window.innerWidth < 1120) {
+    const isOpen = sidebar.classList.toggle('mobile-open');
+    if (backdrop) backdrop.classList.toggle('open', isOpen);
+  } else {
+    const isCollapsed = sidebar.classList.toggle('collapsed');
+    if (fab) fab.classList.toggle('visible', isCollapsed);
+    localStorage.setItem(MEMO_COLLAPSED_KEY, isCollapsed ? 'true' : 'false');
+  }
+}
+
+function insertMemoRoundStamp() {
+  const textarea = $('freeMemoInput');
+  if (!textarea) return;
+  const nextR = latestRoundData?.round ? latestRoundData.round + 1 : '다음';
+  const today = new Date();
+  const dateStr = `${today.getMonth() + 1}/${today.getDate()}`;
+  const stamp = `[제${nextR}회 메모 · ${dateStr}]\n`;
+  textarea.value = textarea.value ? (textarea.value.trimEnd() + '\n\n' + stamp) : stamp;
+  textarea.focus();
+  textarea.dispatchEvent(new Event('input'));
+}
+
+async function copyMemoText() {
+  const textarea = $('freeMemoInput');
+  if (!textarea || !textarea.value.trim()) {
+    alert('복사할 메모 내용이 비어 있습니다.');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(textarea.value);
+    if ($('memoSaveStatus')) $('memoSaveStatus').textContent = '📋 클립보드에 복사됨!';
+  } catch {
+    textarea.select();
+    document.execCommand('copy');
+    if ($('memoSaveStatus')) $('memoSaveStatus').textContent = '📋 클립보드에 복사됨!';
+  }
+}
+
+function clearMemoText() {
+  const textarea = $('freeMemoInput');
+  if (!textarea || !textarea.value) return;
+  if (!confirm('자유 메모장의 내용을 모두 지울까요?')) return;
+  textarea.value = '';
+  localStorage.setItem(MEMO_STORAGE_KEY, '');
+  if ($('memoSaveStatus')) $('memoSaveStatus').textContent = '🗑️ 메모가 초기화되었습니다';
+}
+
+function saveQuickNotes() {
+  localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(quickNotes));
+}
+
+function renderQuickNotes() {
+  const listEl = $('quickNoteList');
+  const countEl = $('quickNoteCount');
+  if (countEl) countEl.textContent = `${quickNotes.length}개`;
+  if (!listEl) return;
+
+  if (quickNotes.length === 0) {
+    listEl.innerHTML = '<div style="font-size:0.74rem;color:var(--text-muted);text-align:center;padding:8px 0">고정 후보·제외수·예산 등 짧은 메모를 붙여보세요!</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  quickNotes.forEach((note, idx) => {
+    const item = document.createElement('div');
+    item.className = `quick-note-item ${note.done ? 'done' : ''}`;
+    item.innerHTML = `
+      <label style="display:flex;align-items:center;gap:6px;flex:1;cursor:pointer">
+        <input type="checkbox" ${note.done ? 'checked' : ''} onchange="toggleQuickNote(${idx})">
+        <span style="word-break:break-word"></span>
+      </label>
+      <button class="quick-note-del" onclick="deleteQuickNote(${idx})" title="삭제">✕</button>
+    `;
+    item.querySelector('span').textContent = note.text;
+    listEl.appendChild(item);
+  });
+}
+
+function addQuickNote() {
+  const inp = $('quickNoteInput');
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  quickNotes.unshift({ text, done: false });
+  if (quickNotes.length > 30) quickNotes.length = 30;
+  saveQuickNotes();
+  renderQuickNotes();
+  inp.value = '';
+  inp.focus();
+}
+
+function toggleQuickNote(idx) {
+  if (!quickNotes[idx]) return;
+  quickNotes[idx].done = !quickNotes[idx].done;
+  saveQuickNotes();
+  renderQuickNotes();
+}
+
+function deleteQuickNote(idx) {
+  quickNotes.splice(idx, 1);
+  saveQuickNotes();
+  renderQuickNotes();
+}
+
+initSideMemo();
 
 </script>
 </body>
