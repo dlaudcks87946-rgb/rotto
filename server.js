@@ -245,22 +245,25 @@ async function syncRecentRounds() {
             latestRound = memoryHistory[0]?.round || 1252;
         }
 
-        // 최근 50회차 누락분 수집
+        // 최근 104회차(정확히 최근 2년 치 — 현 동행복권 최신 추첨 환경 + 높은 통계 신뢰도 최적 균형)
+        const ANALYSIS_WINDOW = 104;
         const needCollect = [];
-        for (let r = latestRound; r >= Math.max(1, latestRound - 50); r--) {
+        for (let r = latestRound; r >= Math.max(1, latestRound - (ANALYSIS_WINDOW - 1)); r--) {
             if (!memoryHistory.some(m => m.round === r)) {
                 needCollect.push(r);
             }
         }
 
         if (needCollect.length > 0) {
-            console.log(`[동기화] 누락된 최근 ${needCollect.length}개 회차 수집 중...`);
-            for (const r of needCollect) {
-                const data = await fetchLottoRound(r);
-                if (data) {
-                    await saveLottoRound(data);
+            console.log(`[동기화] 최근 2년(${ANALYSIS_WINDOW}회차) 중 누락된 ${needCollect.length}개 회차 병렬 수집 중...`);
+            const CHUNK = 5;
+            for (let i = 0; i < needCollect.length; i += CHUNK) {
+                const slice = needCollect.slice(i, i + CHUNK);
+                const results = await Promise.all(slice.map(r => fetchLottoRound(r)));
+                for (const data of results) {
+                    if (data) await saveLottoRound(data);
                 }
-                await new Promise(res => setTimeout(res, 40));
+                await new Promise(res => setTimeout(res, 60));
             }
         }
 
@@ -367,8 +370,8 @@ function analyzeRoundRetrospective(historyList) {
     const neighborNums = nums.filter(n => prevNeighSet.has(n));
     const isPureNeighborWave = carryNums.length === 0 && neighborNums.length >= 1;
 
-    // 4. 최근 50회 전체 기준 실제 변칙 패턴 출현 통계 (연구자료 수치)
-    const sample = historyList.slice(0, 50);
+    // 4. 최근 104회(2년) 전체 기준 실제 변칙 패턴 출현 통계 (연구자료 수치)
+    const sample = historyList.slice(0, 104);
     const sampleLen = sample.length || 1;
     let skewedRounds = 0;
     let cluster3Rounds = 0;
@@ -709,17 +712,22 @@ function calculateMockResearch(historyList) {
     };
 }
 
-// 🤝 궁합수(동반 출현수) 45x45 분석 함수
+// 🤝 궁합수(동반 출현수) 45x45 분석 함수 (최근 104회 2년 + 지수 시간가중치 EWMA 적용)
 function calculatePairMatrix(historyList) {
+    const windowList = historyList.slice(0, 104);
     const matrix = Array.from({ length: 46 }, () => Array(46).fill(0));
-    historyList.forEach(item => {
+    const weightedMatrix = Array.from({ length: 46 }, () => Array(46).fill(0));
+    windowList.forEach((item, roundIdx) => {
         if (!Array.isArray(item.nums)) return;
+        const w = Math.exp(-roundIdx / 52); // 최근 1주=1.0, 1년전=0.37, 2년전=0.14
         const nums = item.nums;
         for (let i = 0; i < nums.length; i++) {
             for (let j = i + 1; j < nums.length; j++) {
                 const a = nums[i], b = nums[j];
                 matrix[a][b]++;
                 matrix[b][a]++;
+                weightedMatrix[a][b] += w;
+                weightedMatrix[b][a] += w;
             }
         }
     });
@@ -728,12 +736,18 @@ function calculatePairMatrix(historyList) {
     for (let i = 1; i <= 45; i++) {
         const pairs = [];
         for (let j = 1; j <= 45; j++) {
-            if (i !== j) pairs.push({ num: j, count: matrix[i][j] });
+            if (i !== j) {
+                pairs.push({
+                    num: j,
+                    count: matrix[i][j],
+                    weighted: Number(weightedMatrix[i][j].toFixed(2))
+                });
+            }
         }
-        pairs.sort((a, b) => b.count - a.count);
-        topPairs[i] = pairs.slice(0, 4); // 각 번호별 Best 짝꿍 4수
+        pairs.sort((a, b) => (b.weighted - a.weighted) || (b.count - a.count));
+        topPairs[i] = pairs.slice(0, 4); // 각 번호별 최신 가중 Best 짝꿍 4수
     }
-    return { matrix, topPairs };
+    return { matrix, weightedMatrix, topPairs };
 }
 
 // ⏳ 주기론(출현 간격 슬롯) 분석 및 그룹핑 함수
@@ -794,13 +808,14 @@ function countConsecutivePairs(nums) {
     return pairs;
 }
 
-// 📐 [수학적 초정밀 엔진] 1. 출현 주기론, 3-2-1 골든 슬롯, 삼총사(Triplet) 텐서, 섀넌 엔트로피 & 군집 회피 분석
+// 📐 [수학적 초정밀 엔진] 1. 출현 주기론, 3-2-1 골든 슬롯, 삼총사(Triplet) 텐서, 섀넌 엔트로피 & 군집 회피 분석 (최근 104회 2년 + EWMA)
 function calculateMathematicalPrecision(historyList) {
-    const totalRounds = historyList.length || 1;
+    const windowList = historyList.slice(0, 104);
+    const totalRounds = windowList.length || 1;
     const lastSeen = Array(46).fill(totalRounds);
     const appearCounts = Array(46).fill(0);
 
-    historyList.forEach((item, roundIdx) => {
+    windowList.forEach((item, roundIdx) => {
         if (!Array.isArray(item.nums)) return;
         item.nums.forEach(n => {
             if (n >= 1 && n <= 45) {
@@ -852,16 +867,19 @@ function calculateMathematicalPrecision(historyList) {
         });
     }
 
-    // 삼총사 (Triplet) 3수 동반 출현 텐서 계산
+    // 삼총사 (Triplet) 3수 동반 출현 텐서 계산 (최근 104회 2년 + EWMA 시간 가중치 적용)
     const tripletMap = new Map();
-    historyList.forEach(item => {
+    const tripletWeightMap = new Map();
+    historyList.slice(0, 104).forEach((item, roundIdx) => {
         if (!Array.isArray(item.nums)) return;
+        const w = Math.exp(-roundIdx / 52);
         const sorted = [...item.nums].sort((a, b) => a - b);
         for (let i = 0; i < sorted.length; i++) {
             for (let j = i + 1; j < sorted.length; j++) {
                 for (let k = j + 1; k < sorted.length; k++) {
                     const key = `${sorted[i]}-${sorted[j]}-${sorted[k]}`;
                     tripletMap.set(key, (tripletMap.get(key) || 0) + 1);
+                    tripletWeightMap.set(key, (tripletWeightMap.get(key) || 0) + w);
                 }
             }
         }
@@ -870,9 +888,10 @@ function calculateMathematicalPrecision(historyList) {
     const topTriplets = Array.from(tripletMap.entries())
         .map(([key, count]) => {
             const nums = key.split('-').map(Number);
-            return { nums, count };
+            const weighted = Number((tripletWeightMap.get(key) || 0).toFixed(2));
+            return { nums, count, weighted };
         })
-        .sort((a, b) => b.count - a.count)
+        .sort((a, b) => (b.count - a.count) || (b.weighted - a.weighted))
         .slice(0, 20);
 
     // 섀넌 엔트로피 & 구간 분산도
@@ -3163,7 +3182,7 @@ function generateLiveCandidateByStrategy(stratKey, bp, intervalSlots) {
 function runLiveBacktestStep(trialsPerStrategy = 2) {
     if (memoryHistory.length < 15) return;
     const all = Array.from({ length: 45 }, (_, i) => i + 1);
-    const maxIdx = Math.min(35, memoryHistory.length - 12);
+    const maxIdx = Math.min(80, memoryHistory.length - 12);
 
     for (let t = 0; t < trialsPerStrategy; t++) {
         const idx = Math.floor(Math.random() * maxIdx);
