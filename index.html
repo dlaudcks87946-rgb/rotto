@@ -1434,17 +1434,6 @@ body.dark-mode .quick-note-item {
       <div class="ball c5">43</div>
     </div>
 
-    <!-- 모의번호 줄 (최신 회차 리허설 번호) -->
-    <div class="mock-preview-bar">
-      <div class="mock-tag-title">
-        <span>🎯 리허설 모의추첨번호:</span>
-        <span id="latestMockBallsRow" class="balls-row" style="display:inline-flex;gap:4px"></span>
-      </div>
-      <div id="latestMockMatchSummary">
-        <span class="matched-badge">분석 로딩 중...</span>
-      </div>
-    </div>
-
     <!-- ⚡ 상단 24시간 실시간 LIVE 자율 연구 상태 바 -->
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="live-status-pill" onclick="switchTab('live')">
@@ -1455,22 +1444,14 @@ body.dark-mode .quick-note-item {
     </div>
   </div>
 
-  <!-- 탭 메뉴 -->
+  <!-- 탭 메뉴 (핵심 6개 탭) -->
   <div class="tabs">
     <button class="tab-btn" id="tabBtnLive" onclick="switchTab('live')">⚡ 실시간 LIVE 연구</button>
     <button class="tab-btn active" id="tabBtnReview" onclick="switchTab('review')">🧐 최신회차 심층 복기</button>
     <button class="tab-btn" id="tabBtnNext" onclick="switchTab('next')">🔮 다음회차 전용 공략집</button>
     <button class="tab-btn" onclick="switchTab('precision')">📐 수학적 초정밀 연구소</button>
     <button class="tab-btn" id="tabBtnSolo" onclick="switchTab('solo')">💰 1등 독점 OMR</button>
-    <button class="tab-btn" onclick="switchTab('recommend')">🎯 AI 맞춤 5게임</button>
     <button class="tab-btn" onclick="switchTab('custom')">📌 고정·제외수 조합기</button>
-    <button class="tab-btn" onclick="switchTab('receipt')">📱 내 복권 장부 & QR 채점</button>
-    <button class="tab-btn" onclick="switchTab('diagnose')">🩺 내 번호 종합 진단기</button>
-    <button class="tab-btn" onclick="switchTab('pairs')">🤝 궁합수(짝꿍수) 연구실</button>
-    <button class="tab-btn" onclick="switchTab('research')">🔬 실시간 연구실</button>
-    <button class="tab-btn" onclick="switchTab('mock')">🎯 모의번호 연구실</button>
-    <button class="tab-btn" onclick="switchTab('machine')">🎰 가상 추첨기</button>
-    <button class="tab-btn" onclick="switchTab('simulation')">📈 100년 시뮬레이터</button>
   </div>
 
   <!-- ⚡ 탭 LIVE: 24시간 실시간 자율 AI 연구실 -->
@@ -1581,8 +1562,8 @@ body.dark-mode .quick-note-item {
         <button class="btn-primary" style="flex:1" id="btnGoNextFromReview" onclick="switchTab('next'); fetchNextStrategy();">
           🔮 다음 회차 맞춤 전용 공략집 바로 보기
         </button>
-        <button class="btn-secondary" onclick="switchTab('recommend'); fetchRecommend();">
-          🚀 AI 5게임 조합 생성하기
+        <button class="btn-secondary" onclick="switchTab('solo'); fetchSoloJackpot();">
+          💰 1등 독점 OMR 5게임 보기
         </button>
       </div>
     </div>
@@ -1800,237 +1781,6 @@ body.dark-mode .quick-note-item {
     </div>
   </div>
 
-  <!-- 탭 1: 실시간 연구실 대시보드 -->
-  <div id="tab-research" style="display:none">
-    <!-- 연구 핵심 지표 -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">⚖️ 홀짝 비율 (최근 50회)</div>
-        <div class="stat-value" id="statOddEven">48% : 52%</div>
-        <div class="stat-sub">홀수 48% vs 짝수 52%</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">📊 고저 비율 (1~22 vs 23~45)</div>
-        <div class="stat-value" id="statHighLow">51% : 49%</div>
-        <div class="stat-sub">고번호 51% vs 저번호 49%</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">🔢 평균 당첨 합계</div>
-        <div class="stat-value" id="statAvgSum">136.4</div>
-        <div class="stat-sub">황금 총합 구간: 110 ~ 170</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">📈 분석 표본 회차</div>
-        <div class="stat-value" id="statSampleCount">최근 50회차</div>
-        <div class="stat-sub">실시간 자동 누적 업데이트</div>
-      </div>
-    </div>
-
-    <!-- HOT & COLD 비교 -->
-    <div class="hot-cold-container">
-      <div class="hot-box">
-        <div class="hc-title">
-          <span style="color:#ff6b6b">🔥 HOT 번호 (최근 다출현 Top 6)</span>
-          <span style="font-size:0.75rem;color:#888;">상승세</span>
-        </div>
-        <div class="hc-list" id="hotBalls"></div>
-      </div>
-      <div class="cold-box">
-        <div class="hc-title">
-          <span style="color:var(--accent-cyan)">❄️ COLD 번호 (장기 미출현 Top 6)</span>
-          <span style="font-size:0.75rem;color:#888;">반등 기대</span>
-        </div>
-        <div class="hc-list" id="coldBalls"></div>
-      </div>
-    </div>
-
-    <!-- 📌 직전 회차 패인 반영 & 신규 변칙 패턴 심층 연구자료 -->
-    <div class="panel" style="margin-bottom:16px">
-      <div class="panel-header">
-        <div class="panel-title" id="researchRetroTitle" style="color:var(--accent-pink)">
-          📌 직전 회차 패인 반영 & 심층 변칙 통계 연구자료
-        </div>
-        <span class="badge" style="background:#ff5d8f;color:#fff;padding:4px 10px;border-radius:12px;font-size:0.74rem;font-weight:700">알고리즘 자동 반영됨</span>
-      </div>
-      <p id="researchRetroDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
-        직전 회차에서 기존 모델이 놓쳤던 패턴(장기 미출수 폭발, 변칙 홀짝 1:5, 멸구간+3수 밀집, 연번 연속 침묵)을 최근 50회 실측 통계로 정량화하여 연구자료와 추천 엔진에 영구 반영했습니다.
-      </p>
-
-      <!-- 최근 50회 4대 변칙 패턴 실측 통계 -->
-      <div class="review-highlight-grid" id="researchRetroStatsGrid" style="margin-bottom:14px"></div>
-
-      <!-- 직전 회차 번호별 추첨 당시 미출현 주기 분해 -->
-      <div style="margin-bottom:14px;padding:12px 14px;border-radius:16px;border:1.5px solid var(--card-border);background:var(--card-bg)">
-        <div style="font-size:0.84rem;font-weight:700;color:var(--text-main);margin-bottom:8px" id="retroBreakdownTitle">
-          🧊 직전 회차 당첨번호 추첨 당시 미출현 주기(Gap) 역산출
-        </div>
-        <div id="retroNumBreakdownRow" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
-      </div>
-
-      <!-- 직전 회차 패인 -> 연구/알고리즘 보완 카드 -->
-      <div id="researchLessonsList"></div>
-    </div>
-
-    <!-- 1~45번 전체 빈도 히트맵 -->
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📊 1~45번 출현 빈도 히트맵 (최근 50회차 기준)</div>
-      </div>
-      <div class="heatmap-grid" id="heatmapGrid"></div>
-    </div>
-  </div>
-
-  <!-- 🎯 탭 2: 모의번호 전문 연구실 -->
-  <div id="tab-mock" style="display:none">
-    <!-- 모의번호 연구 핵심 지표 카드 -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">🎯 평균 본추첨 일치수</div>
-        <div class="stat-value" id="mockStatAvgMatch" style="color:var(--accent-gold)">1.1개</div>
-        <div class="stat-sub">모의번호 6개 중 본번호에 연결되는 수</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">👑 최다 발생 빈도</div>
-        <div class="stat-value" id="mockStatDominant">1개 일치 (44%)</div>
-        <div class="stat-sub">0~1개 일치가 전체의 75% 차지</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">🔄 이웃수(±1) 평균 출현</div>
-        <div class="stat-value" id="mockStatAvgNeighbor" style="color:var(--accent-cyan)">1.4개</div>
-        <div class="stat-sub">모의번호 주변수의 본추첨 등장 횟수</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">🧪 모의번호 아카이브 표본</div>
-        <div class="stat-value" id="mockStatSamples">28개 회차</div>
-        <div class="stat-sub">실제 리허설 참관 기록 기반</div>
-      </div>
-    </div>
-
-    <!-- 모의번호 vs 본번호 일치 분포 그래프 -->
-    <div class="dist-card">
-      <div class="panel-header" style="margin-bottom:10px">
-        <div class="panel-title">📊 모의번호 vs 실제 당첨번호 일치율 분포 (핵심 법칙)</div>
-        <span style="font-size:0.75rem;color:var(--text-muted)">리허설 추첨볼의 본추첨 연결 확률</span>
-      </div>
-      <div style="font-size:0.8rem;color:#8fa3cf;margin-bottom:14px;line-height:1.5">
-        💡 <b>연구 핵심 요약:</b> 모의번호 6개 중 실제 당첨번호로 <b>1개만 동행</b>하거나 <b>0개(완전 제외)</b>인 비율이 압도적으로 높습니다. 3개 이상 겹칠 확률은 5% 미만이므로, <b style="color:var(--accent-gold)">"1수 동행 또는 완전 제외 전략"</b>이 통계상 가장 유리합니다.
-      </div>
-
-      <div class="dist-row">
-        <div class="dist-label">0개 일치</div>
-        <div class="dist-bar-track">
-          <div class="dist-bar-fill" id="distBar0" style="width: 32%"></div>
-        </div>
-        <div class="dist-val" id="distVal0">32% (9회)</div>
-      </div>
-
-      <div class="dist-row">
-        <div class="dist-label" style="color:var(--accent-gold)">⭐ 1개 일치</div>
-        <div class="dist-bar-track">
-          <div class="dist-bar-fill highlight" id="distBar1" style="width: 44%"></div>
-        </div>
-        <div class="dist-val" id="distVal1" style="color:var(--accent-gold)">44% (12회)</div>
-      </div>
-
-      <div class="dist-row">
-        <div class="dist-label">2개 일치</div>
-        <div class="dist-bar-track">
-          <div class="dist-bar-fill" id="distBar2" style="width: 18%"></div>
-        </div>
-        <div class="dist-val" id="distVal2">18% (5회)</div>
-      </div>
-
-      <div class="dist-row">
-        <div class="dist-label">3개 이상 일치</div>
-        <div class="dist-bar-track">
-          <div class="dist-bar-fill" id="distBar3" style="width: 6%"></div>
-        </div>
-        <div class="dist-val" id="distVal3">6% (2회)</div>
-      </div>
-    </div>
-
-    <!-- 최신 모의번호 & 이웃수 분석 -->
-    <div class="panel" style="margin-bottom:16px">
-      <div class="panel-header">
-        <div class="panel-title">🎯 최신 모의번호 기반 추천 분석 공</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div>
-          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:6px">
-            📌 <b>최신 모의추첨 6수 (1수 선택 또는 제외 추천 후보군):</b>
-          </div>
-          <div class="balls-row" id="mockLatestBallsView"></div>
-        </div>
-        <div>
-          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:6px">
-            🔄 <b>모의번호 이웃수(±1) 추천 후보군 (모의번호 주변에서 튀어나올 확률):</b>
-          </div>
-          <div class="balls-row" id="mockNeighborBallsView"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 이번 주 모의번호 실시간 등록/수정 폼 -->
-    <div class="mock-form">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <div style="font-weight:700;font-size:0.92rem;color:var(--accent-cyan)">
-          📝 토요일 20:20 리허설 모의번호 즉시 등록 / 관리
-        </div>
-        <span style="font-size:0.75rem;color:#7888b0">생방송 전 참관 번호가 뜨면 바로 입력하여 AI 추천에 반영하세요</span>
-      </div>
-      <div class="mock-inputs">
-        <input type="number" id="inputMockRound" class="form-input" style="width:80px" placeholder="회차(1252)">
-        <input type="number" id="m1" class="form-input" style="width:48px" placeholder="공1">
-        <input type="number" id="m2" class="form-input" style="width:48px" placeholder="공2">
-        <input type="number" id="m3" class="form-input" style="width:48px" placeholder="공3">
-        <input type="number" id="m4" class="form-input" style="width:48px" placeholder="공4">
-        <input type="number" id="m5" class="form-input" style="width:48px" placeholder="공5">
-        <input type="number" id="m6" class="form-input" style="width:48px" placeholder="공6">
-        <span style="color:#777;font-weight:bold">+</span>
-        <input type="number" id="mb" class="form-input" style="width:48px" placeholder="보너스">
-        <button class="btn-secondary" style="background:#3b82f6;border-color:#60a5fa" onclick="submitMockNumber()">💾 모의번호 등록</button>
-      </div>
-    </div>
-
-    <!-- 역대 회차별 모의번호 vs 당첨번호 대조 분석표 -->
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📋 회차별 모의번호 vs 실제 당첨번호 대조 내역</div>
-        <span style="font-size:0.75rem;color:var(--text-muted)">적중 번호는 하이라이트 표시됩니다</span>
-      </div>
-      <div style="overflow-x:auto">
-        <table id="mockHistoryTable">
-          <thead>
-            <tr>
-              <th>회차</th>
-              <th>리허설 모의번호</th>
-              <th>실제 당첨번호</th>
-              <th>일치수</th>
-              <th>이웃수 적중</th>
-            </tr>
-          </thead>
-          <tbody id="mockHistoryTbody">
-            <tr><td colspan="5" style="text-align:center;color:#777">데이터 로딩 중...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- 탭 3: AI 추천 5게임 -->
-  <div id="tab-recommend" style="display:none">
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">🎯 통계 연구 & 모의번호 전략 AI 5게임 조합</div>
-        <button class="btn-secondary" onclick="fetchRecommend()">⚡ 새로 생성하기</button>
-      </div>
-      <div id="recommendList">
-        <div style="text-align:center;padding:20px;color:#888">추천 데이터를 분석 중입니다...</div>
-      </div>
-      <button class="btn-primary" style="margin-top:10px" onclick="applyToMachineAndDraw()">🎰 이 5게임으로 가상 추첨 돌리기</button>
-    </div>
-  </div>
-
   <!-- 탭: 고정수 & 제외수 커스텀 필터링 조합기 -->
   <div id="tab-custom" style="display:none">
     <div class="panel">
@@ -2061,159 +1811,6 @@ body.dark-mode .quick-note-item {
     </div>
   </div>
 
-  <!-- 탭: 내 복권 장부 & QR 자동 채점 -->
-  <div id="tab-receipt" style="display:none">
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📱 내 복권 장부 & QR 자동 채점기</div>
-        <button class="btn-secondary" onclick="loadReceiptFromRecommend()">AI 추천 5게임 불러오기</button>
-      </div>
-      <p id="receiptGuideDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
-        동행복권 영수증의 QR URL을 붙여넣거나, 구매한 번호를 입력하면 최신 회차와 대조하여 당첨 결과와 손익을 즉시 계산합니다.
-      </p>
-
-      <div style="margin-bottom:10px">
-        <textarea id="receiptInputText" class="form-input" style="width:100%;height:70px;text-align:left;font-family:monospace;font-size:0.8rem" placeholder="예: http://m.dhlottery.co.kr/qr.do?method=winQr&v=...&#10;또는 6개 번호 5줄 직접 입력"></textarea>
-      </div>
-
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button class="btn-primary" style="flex:1" onclick="checkReceiptNow()">📱 영수증 자동 채점하기</button>
-        <button class="btn-secondary" id="btnSampleReceipt" onclick="fillLatestSampleReceipt()">최신회차 샘플 넣기</button>
-      </div>
-
-      <div id="receiptResultContainer" style="display:none">
-        <div class="stats-grid" style="margin-bottom:14px">
-          <div class="stat-card">
-            <div class="stat-label">총 구매금액</div>
-            <div class="stat-value" id="rcCost">5,000원</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">총 당첨금</div>
-            <div class="stat-value" style="color:var(--accent-gold)" id="rcPrize">0원</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">최종 손익</div>
-            <div class="stat-value" id="rcProfit">-5,000원</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">수익률</div>
-            <div class="stat-value" id="rcReturn">0%</div>
-          </div>
-        </div>
-
-        <div class="panel-header">
-          <div class="panel-title" style="font-size:0.9rem">📋 게임별 상세 적중 결과</div>
-        </div>
-        <div id="receiptGamesList"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 탭: 내 번호 종합 진단기 -->
-  <div id="tab-diagnose" style="display:none">
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">🩺 내 번호 100점 만점 종합 정밀 진단기</div>
-        <span id="diagRoundBadge" style="font-size:0.75rem;color:var(--text-muted)">최신 빅데이터 기반 7대 당첨 필터 대조</span>
-      </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
-        구매하려는 6개 번호를 입력하거나 추천 조합을 넣어보세요. 수학적 황금 비율(AC값, 동끝수, 삼분할, 합계, 연번 등)을 진단합니다.
-      </p>
-
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
-        <input type="number" id="diag1" class="form-input" style="width:48px" placeholder="1" min="1" max="45">
-        <input type="number" id="diag2" class="form-input" style="width:48px" placeholder="2" min="1" max="45">
-        <input type="number" id="diag3" class="form-input" style="width:48px" placeholder="3" min="1" max="45">
-        <input type="number" id="diag4" class="form-input" style="width:48px" placeholder="4" min="1" max="45">
-        <input type="number" id="diag5" class="form-input" style="width:48px" placeholder="5" min="1" max="45">
-        <input type="number" id="diag6" class="form-input" style="width:48px" placeholder="6" min="1" max="45">
-        <button class="btn-secondary" id="btnFillLatestDiag" onclick="fillDiagnoseFromLatest()">최신회차 번호 채우기</button>
-        <button class="btn-secondary" onclick="fillDiagnoseRandom()">무작위 번호</button>
-      </div>
-
-      <button class="btn-primary" onclick="runDiagnosis()">🩺 정밀 진단 시작</button>
-
-      <div id="diagResultContainer" style="display:none" class="diag-res-box">
-        <div class="diag-score-header">
-          <div>
-            <div style="font-size:0.8rem;color:var(--text-muted)">종합 당첨 적합도 점수</div>
-            <div class="diag-score-val" id="diagScoreVal">95점</div>
-          </div>
-          <div class="diag-grade-badge" id="diagGradeBadge">S등급</div>
-        </div>
-        <div style="font-size:0.85rem;color:#e2e8f0;margin-bottom:12px;font-weight:700" id="diagGradeMsg"></div>
-
-        <div class="panel-header" style="margin-top:14px;margin-bottom:8px">
-          <div style="font-size:0.85rem;font-weight:700;color:var(--accent-cyan)">📋 7대 핵심 지표 정밀 검사표</div>
-        </div>
-        <div id="diagChecksList"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 탭: 궁합수(짝꿍수) 연구실 -->
-  <div id="tab-pairs" style="display:none">
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">🤝 역대 빅데이터 궁합수(동반 출현 짝꿍) 분석기</div>
-        <span style="font-size:0.75rem;color:var(--text-muted)">1회~1,252회 누적 동반 출현 매트릭스</span>
-      </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px">
-        번호 하나를 선택하세요. 역대 추첨에서 해당 번호와 가장 자주 함께 당첨되었던 <b>Best 짝꿍 4수</b>를 실시간 추출합니다.
-      </p>
-
-      <div style="margin-bottom:14px">
-        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px">확인할 기준 번호 선택 (1~45):</div>
-        <div id="pairBallSelector" style="display:flex;gap:5px;flex-wrap:wrap"></div>
-      </div>
-
-      <div class="diag-res-box" id="pairResultBox">
-        <div class="panel-header">
-          <div class="panel-title" id="pairSelectedTitle">
-            <span class="ball c3" style="width:30px;height:30px;font-size:0.85rem">23</span>
-            <span>번과 가장 자주 동반 출현한 짝꿍수</span>
-          </div>
-        </div>
-        <div id="pairBestList" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:10px;margin-top:10px"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 탭 4: 가상 추첨기 -->
-  <div id="tab-machine" style="display:none">
-    <div class="panel machine-wrap">
-      <canvas id="mc" width="280" height="280"></canvas>
-      <div class="tray" id="tray"><span style="font-size:0.8rem;color:#888">추첨 대기 중</span></div>
-      <button class="btn-primary" id="btnDraw" onclick="startVirtualDraw()">🎰 가상 추첨 시작</button>
-    </div>
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">내 게임 일치 현황</div>
-      </div>
-      <div id="machineGameList"></div>
-    </div>
-  </div>
-
-  <!-- 탭 5: 장기 시뮬레이터 -->
-  <div id="tab-simulation" style="display:none">
-    <div class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📈 장기 시뮬레이션 (수학적 검증)</div>
-      </div>
-      <div style="display:flex;gap:10px;margin-bottom:12px">
-        <select id="simWeeks" style="padding:8px 12px;background:var(--card-bg);color:var(--text-main);border:1.5px solid var(--card-border);border-radius:12px;font-family:'Jua',sans-serif">
-          <option value="52">1년 (52주 / 26만원)</option>
-          <option value="520" selected>10년 (520주 / 260만원)</option>
-          <option value="2600">50년 (2,600주 / 1,300만원)</option>
-          <option value="5200">100년 (5,200주 / 2,600만원)</option>
-        </select>
-        <button class="btn-primary" style="width:auto;flex:1" onclick="runSimulation()">시뮬레이션 가동</button>
-      </div>
-      <div id="simResult" style="font-size:0.82rem;color:#aaa">
-        추천된 5게임을 매주 한 번도 거르지 않고 구매했을 때의 실제 수학적 손익을 계산합니다.
-      </div>
-    </div>
-  </div>
 </div>
 
 <!-- 📝 우측 옆 고정 스티키 메모장 사이드바 -->
@@ -2268,9 +1865,9 @@ let customExclude = new Set();
 let customMode = 'fixed';
 let drawing = false;
 
-// 탭 전환
+// 탭 전환 (핵심 6개 탭)
 function switchTab(tabId) {
-  const tabs = ['live', 'review', 'next', 'precision', 'solo', 'recommend', 'custom', 'receipt', 'diagnose', 'pairs', 'research', 'mock', 'machine', 'simulation'];
+  const tabs = ['live', 'review', 'next', 'precision', 'solo', 'custom'];
   tabs.forEach(t => {
     const el = $('tab-' + t);
     if (el) el.style.display = t === tabId ? 'block' : 'none';
@@ -2308,126 +1905,30 @@ function createBall(n, isMatched = false) {
   return b;
 }
 
-// 최신 회차, 기본 통계, 모의번호 연구 데이터 로드
+// 최신 회차 데이터 로드 (핵심 6개 탭 전용)
 async function loadLatestAndStats() {
   try {
-    const [latestRes, statsRes, mockRes, pairRes] = await Promise.all([
-      fetch('/api/lotto/latest').then(r => r.json()),
-      fetch('/api/lotto/stats').then(r => r.json()),
-      fetch('/api/lotto/mock/stats').then(r => r.json()),
-      fetch('/api/lotto/pairs').then(r => r.json()).catch(() => null)
-    ]);
-
-    if (pairRes) {
-      currentPairData = pairRes;
-      renderPairSelector();
-      selectPairBall(selectedPairBall);
-    }
+    const latestRes = await fetch('/api/lotto/latest').then(r => r.json());
     renderCustomBallGrid();
 
-    // 1. 최신 회차 배너 UI & 전체 회차 라벨 자동 갱신
     if (latestRes && latestRes.round) {
       latestRoundData = latestRes;
       applyDynamicRoundLabels(latestRes);
       loadLatestReview();
 
-      $('latestRoundTitle').textContent = `제 ${latestRes.round} 회 당첨번호`;
-      $('latestRoundDate').textContent = latestRes.date ? `(${latestRes.date} 추첨)` : '';
-      $('inputMockRound').value = latestRes.round;
+      if ($('latestRoundTitle')) $('latestRoundTitle').textContent = `제 ${latestRes.round} 회 당첨번호`;
+      if ($('latestRoundDate')) $('latestRoundDate').textContent = latestRes.date ? `(${latestRes.date} 추첨)` : '';
 
-      // 본 당첨번호
       const bRow = $('latestBalls');
-      bRow.innerHTML = '';
-      const winSet = new Set(latestRes.nums);
-      latestRes.nums.forEach(n => {
-        bRow.appendChild(createBall(n));
-      });
-      const plus = document.createElement('span');
-      plus.className = 'plus-sign';
-      plus.textContent = '+';
-      bRow.appendChild(plus);
-      bRow.appendChild(createBall(latestRes.bonus));
-
-      // 상단 배너 안의 최신 모의번호 렌더링
-      const mockRow = $('latestMockBallsRow');
-      mockRow.innerHTML = '';
-      if (Array.isArray(latestRes.mockNums) && latestRes.mockNums.length === 6) {
-        const directMatches = latestRes.mockNums.filter(n => winSet.has(n));
-        latestRes.mockNums.forEach(n => {
-          const isHit = directMatches.includes(n);
-          mockRow.appendChild(createSmallBall(n, isHit));
-        });
-        if (latestRes.mockBonus) {
-          const mp = document.createElement('span');
-          mp.className = 'plus-sign';
-          mp.style.fontSize = '0.9rem';
-          mp.textContent = '+';
-          mockRow.appendChild(mp);
-          mockRow.appendChild(createSmallBall(latestRes.mockBonus, winSet.has(latestRes.mockBonus)));
-        }
-
-        const sumBox = $('latestMockMatchSummary');
-        if (directMatches.length > 0) {
-          sumBox.innerHTML = `<span class="matched-badge">✨ 본번호 ${directMatches.length}수 일치 [${directMatches.join(', ')}]</span>`;
-        } else {
-          sumBox.innerHTML = `<span class="matched-badge" style="color:#adb5bd;border-color:#48567e;background:rgba(255,255,255,0.05)">🛡️ 0수 일치 (완전 제외 적중)</span>`;
-        }
-      } else {
-        mockRow.innerHTML = `<span style="font-size:0.75rem;color:#7888b0">모의번호 등록 대기 중</span>`;
-        $('latestMockMatchSummary').innerHTML = `<button class="btn-secondary" style="padding:4px 8px;font-size:0.72rem" onclick="switchTab('mock')">입력하기</button>`;
+      if (bRow && Array.isArray(latestRes.nums)) {
+        bRow.innerHTML = '';
+        latestRes.nums.forEach(n => bRow.appendChild(createBall(n)));
+        const plus = document.createElement('span');
+        plus.className = 'plus-sign';
+        plus.textContent = '+';
+        bRow.appendChild(plus);
+        bRow.appendChild(createBall(latestRes.bonus));
       }
-    }
-
-    // 2. 실시간 연구실 통계 지표 UI
-    if (statsRes) {
-      currentStats = statsRes;
-      $('statOddEven').textContent = `${statsRes.oddEvenRatio.odd}% : ${statsRes.oddEvenRatio.even}%`;
-      $('statHighLow').textContent = `${statsRes.highLowRatio.high}% : ${statsRes.highLowRatio.low}%`;
-      $('statAvgSum').textContent = `${statsRes.averageSum}`;
-      $('statSampleCount').textContent = `최근 ${statsRes.sampleRounds}회차`;
-
-      // 핫 볼 (Top 6)
-      const hotBox = $('hotBalls');
-      hotBox.innerHTML = '';
-      statsRes.hotNumbers.slice(0, 6).forEach(b => {
-        const d = createSmallBall(b.number);
-        d.title = `최근 ${b.count}회 출현`;
-        hotBox.appendChild(d);
-      });
-
-      // 콜드 볼 (Top 6)
-      const coldBox = $('coldBalls');
-      coldBox.innerHTML = '';
-      statsRes.coldNumbers.slice(0, 6).forEach(b => {
-        const d = createSmallBall(b.number);
-        d.title = `${b.absence}회차 동안 미출현`;
-        coldBox.appendChild(d);
-      });
-
-      // 1~45 히트맵
-      const hmGrid = $('heatmapGrid');
-      hmGrid.innerHTML = '';
-      statsRes.ballStats.forEach(b => {
-        const item = document.createElement('div');
-        item.className = 'hm-item';
-        item.innerHTML = `
-          <div class="small-ball hm-ball ${ballColor(b.number)}">${b.number}</div>
-          <div class="hm-cnt">${b.count}회</div>
-          <div style="font-size:0.65rem;color:#777">${b.absence === 0 ? '직전 당첨' : b.absence + '회전'}</div>
-        `;
-        hmGrid.appendChild(item);
-      });
-
-      // 2-2. 직전 회차 패인 반영 심층 연구자료 렌더링
-      if (statsRes.retrospective) {
-        renderRetrospectiveResearch(statsRes.retrospective);
-      }
-    }
-
-    // 3. 🎯 모의번호 전문 연구실 데이터 UI 렌더링
-    if (mockRes) {
-      currentMockStats = mockRes;
-      renderMockLaboratory(mockRes);
     }
   } catch (e) {
     console.error('데이터 로드 실패:', e);
@@ -3217,8 +2718,8 @@ async function syncData() {
     await fetch('/api/lotto/sync', { method: 'POST' });
     currentNextData = null;
     currentPrecisionData = null;
+    currentSoloData = null;
     await loadLatestAndStats();
-    await fetchRecommend();
     await fetchNextStrategy(true);
     const nextR = latestRoundData?.round ? latestRoundData.round + 1 : '다음';
     alert(`최신 회차(제${latestRoundData?.round || ''}회) 및 제${nextR}회 전용 공략집이 실시간으로 동기화되었습니다!`);
@@ -3229,192 +2730,9 @@ async function syncData() {
   }
 }
 
-// 가상 추첨기 캔버스
-const cv = $('mc'), cx = cv.getContext('2d');
-let mballs = [], boost = 1;
-function resetMachine() {
-  mballs = Array.from({ length: 45 }, (_, i) => ({
-    n: i + 1,
-    x: 140 + (Math.random() - 0.5) * 160,
-    y: 140 + (Math.random() - 0.5) * 160,
-    vx: (Math.random() - 0.5) * 3.5,
-    vy: (Math.random() - 0.5) * 3.5
-  }));
-}
-function loop() {
-  cx.clearRect(0, 0, 280, 280);
-  boost += (1 - boost) * 0.03;
-  for (const b of mballs) {
-    b.x += b.vx * boost; b.y += b.vy * boost;
-    const dx = b.x - 140, dy = b.y - 140, d = Math.hypot(dx, dy);
-    if (d > 120) {
-      const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
-      b.vx -= 2 * dot * nx; b.vy -= 2 * dot * ny;
-      b.x = 140 + nx * 120; b.y = 140 + ny * 120;
-    }
-    cx.beginPath(); cx.arc(b.x, b.y, 11, 0, 7);
-    cx.fillStyle = colMap[ballColor(b.n)]; cx.fill();
-    cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif';
-    cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.fillText(b.n, b.x, b.y + 1);
-  }
-  requestAnimationFrame(loop);
-}
-resetMachine(); loop();
-
-function renderMachineGames() {
-  const wrap = $('machineGameList');
-  wrap.innerHTML = '';
-  currentGames.forEach((g, idx) => {
-    const card = document.createElement('div');
-    card.className = 'game-card';
-    card.id = 'mg' + idx;
-    card.innerHTML = `
-      <div class="game-header">
-        <span style="font-weight:800;color:var(--accent-gold)">${g.label} (${g.name})</span>
-        <span id="mrk${idx}" style="font-size:0.75rem;color:#888">추첨 대기</span>
-      </div>
-      <div class="balls-row" id="mbl${idx}">
-        ${g.numbers.map(n => `<div class="ball ${ballColor(n)}" data-n="${n}">${n}</div>`).join('')}
-      </div>
-    `;
-    wrap.appendChild(card);
-  });
-}
-
-function applyToMachineAndDraw() {
-  switchTab('machine');
-  startVirtualDraw();
-}
-
-async function startVirtualDraw() {
-  if (drawing) return;
-  if (!currentGames.length) {
-    await fetchRecommend();
-  }
-  drawing = true;
-  $('btnDraw').disabled = true;
-  resetMachine();
-
-  const tray = $('tray');
-  tray.innerHTML = '';
-  document.querySelectorAll('#machineGameList .ball').forEach(b => b.classList.remove('hit', 'bonus-hit', 'dim'));
-  currentGames.forEach((_, i) => {
-    const r = $('mrk' + i);
-    if (r) { r.textContent = '추첨 진행 중...'; r.style.color = '#fff'; }
-  });
-
-  const drawn = [];
-  let bonus = 0;
-  for (let k = 0; k < 7; k++) {
-    boost = 7;
-    await new Promise(r => setTimeout(r, 1000));
-    const idx = Math.floor(Math.random() * mballs.length);
-    const b = mballs.splice(idx, 1)[0];
-    if (k === 6) {
-      const p = document.createElement('span'); p.className = 'plus-sign'; p.textContent = '+'; tray.appendChild(p);
-      bonus = b.n;
-    } else {
-      drawn.push(b.n);
-    }
-    const el = document.createElement('div');
-    el.className = `ball ${ballColor(b.n)} pop`;
-    el.textContent = b.n;
-    tray.appendChild(el);
-
-    // 하이라이트
-    currentGames.forEach((g, i) => {
-      const ballEl = document.querySelector(`#mbl${i} .ball[data-n="${b.n}"]`);
-      if (ballEl) ballEl.classList.add(k === 6 ? 'bonus-hit' : 'hit');
-    });
-  }
-
-  // 등수 매기기
-  const rankNames = { 1: '🥇 1등 (약 20억원)!', 2: '🥈 2등 (약 5천만원)!', 3: '🥉 3등 (150만원)', 4: '🎉 4등 (5만원)', 5: '🙂 5등 (5천원)', 0: '낙첨' };
-  currentGames.forEach((g, i) => {
-    const matched = g.numbers.filter(n => drawn.includes(n)).length;
-    const bonusMatch = g.numbers.includes(bonus);
-    let rk = 0;
-    if (matched === 6) rk = 1;
-    else if (matched === 5 && bonusMatch) rk = 2;
-    else if (matched === 5) rk = 3;
-    else if (matched === 4) rk = 4;
-    else if (matched === 3) rk = 5;
-
-    const r = $('mrk' + i);
-    if (r) {
-      r.textContent = `${matched}개 일치 → ${rankNames[rk]}`;
-      r.style.color = rk > 0 ? 'var(--accent-gold)' : '#777';
-    }
-  });
-
-  drawing = false;
-  $('btnDraw').disabled = false;
-}
-
-// 장기 시뮬레이터
-function runSimulation() {
-  if (!currentGames.length) {
-    alert('먼저 AI 추천 번호를 생성해주세요.');
-    return;
-  }
-  const weeks = parseInt($('simWeeks').value);
-  const prize = { 1: 2000000000, 2: 50000000, 3: 1500000, 4: 50000, 5: 5000 };
-  const cnt = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  const sets = currentGames.map(g => new Set(g.numbers));
-  const pool = Array.from({ length: 45 }, (_, i) => i + 1);
-
-  for (let w = 0; w < weeks; w++) {
-    for (let i = 44; i > 38; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    const win = new Set(pool.slice(39));
-    const bonus = pool[38];
-
-    for (const s of sets) {
-      let m = 0;
-      for (const n of win) if (s.has(n)) m++;
-      let rk = 0;
-      if (m === 6) rk = 1;
-      else if (m === 5 && s.has(bonus)) rk = 2;
-      else if (m === 5) rk = 3;
-      else if (m === 4) rk = 4;
-      else if (m === 3) rk = 5;
-      cnt[rk]++;
-    }
-  }
-
-  const spent = weeks * 5 * 1000;
-  let won = 0;
-  for (let r = 1; r <= 5; r++) won += cnt[r] * prize[r];
-  const pl = won - spent;
-
-  $('simResult').innerHTML = `
-    <div style="font-size:0.95rem;font-weight:700;margin-bottom:8px">
-      ${weeks.toLocaleString()}주 (${(weeks*5).toLocaleString()}게임) 시뮬레이션 결과
-    </div>
-    <table>
-      <tr><th>등수</th><th>당첨 횟수</th><th>추정 수령액</th></tr>
-      <tr><td>🥇 1등</td><td>${cnt[1]}회</td><td>${(cnt[1]*prize[1]).toLocaleString()}원</td></tr>
-      <tr><td>🥈 2등</td><td>${cnt[2]}회</td><td>${(cnt[2]*prize[2]).toLocaleString()}원</td></tr>
-      <tr><td>🥉 3등</td><td>${cnt[3]}회</td><td>${(cnt[3]*prize[3]).toLocaleString()}원</td></tr>
-      <tr><td>🎉 4등</td><td>${cnt[4].toLocaleString()}회</td><td>${(cnt[4]*prize[4]).toLocaleString()}원</td></tr>
-      <tr><td>🙂 5등</td><td>${cnt[5].toLocaleString()}회</td><td>${(cnt[5]*prize[5]).toLocaleString()}원</td></tr>
-      <tr><td>낙첨</td><td>${cnt[0].toLocaleString()}회</td><td>0원</td></tr>
-    </table>
-    <table style="margin-top:12px">
-      <tr><td>총 구매비용</td><td>${spent.toLocaleString()}원</td></tr>
-      <tr><td>총 당첨금</td><td>${won.toLocaleString()}원</td></tr>
-      <tr><td><b>최종 순손익</b></td><td class="${pl>=0?'gain':'loss'}">${pl>=0?'+':''}${pl.toLocaleString()}원</td></tr>
-    </table>
-  `;
-}
-
 // 초기 로딩
 (async () => {
   await loadLatestAndStats();
-  await fetchRecommend();
 })();
 
 let currentPrecisionData = null;
