@@ -1988,6 +1988,13 @@ function buildNextRoundBlueprint(historyList) {
     precisionData.numberStats.forEach(s => slumpMap.set(s.num, s.slumpRatio));
 
     const prevWinSet = new Set(latestNums);
+    const prev2Item = historyList[1] || { nums: [], bonus: null };
+    const prev2Set = new Set(prev2Item.nums || []);
+    // 본번호 기준 2회 연속 출현 중인 번호(다음 회차 3연속 출현 과열 후보)
+    const twoStreakSet = new Set(latestNums.filter(n => prev2Set.has(n)));
+    // 보너스 포함 2회 연속 출현 중인 번호
+    const twoStreakWithBonusSet = new Set(latestNums.filter(n => prev2Set.has(n) || prev2Item.bonus === n));
+
     const prevNeighborSet = new Set();
     latestNums.forEach(n => {
         if (n > 1) prevNeighborSet.add(n - 1);
@@ -1995,7 +2002,7 @@ function buildNextRoundBlueprint(historyList) {
     });
     latestNums.forEach(n => prevNeighborSet.delete(n));
 
-    const pastWinSets = historyList.slice(0, 50).map(h => new Set(h.nums || []));
+    const pastWinSets = historyList.slice(0, 104).map(h => new Set(h.nums || []));
     const topTriplets = (precisionData.topTriplets || []).slice(0, 10);
 
     return {
@@ -2018,6 +2025,8 @@ function buildNextRoundBlueprint(historyList) {
         slumpMap,
         prevWinSet,
         prevNeighborSet,
+        twoStreakSet,
+        twoStreakWithBonusSet,
         pastWinSets,
         topTriplets,
         retro
@@ -2161,6 +2170,22 @@ function scoreComboAgainstBlueprint(arr, bp, selectedGames = [], options = {}) {
         checklist.push(`✔ 파동(이월${carryCnt}·이웃${neighCnt})`);
     }
 
+    // 8-2. 3연속 출현 과열 제어 (본번호 2회 연속 출현 중인 번호의 3연속 몰림 억제)
+    if (bp.twoStreakSet && bp.twoStreakSet.size > 0) {
+        const streak3Cnt = sorted.filter(n => bp.twoStreakSet.has(n)).length;
+        if (streak3Cnt >= 2) {
+            score -= 16; // 2개 이상 동시 3연속 출현은 극저확률이므로 강하게 감점
+        } else if (streak3Cnt === 1) {
+            score -= 6;
+        } else {
+            score += 2;
+            checklist.push('✔ 3연속 출현 과열 회피');
+        }
+    } else if (bp.twoStreakWithBonusSet && bp.twoStreakWithBonusSet.size > 0) {
+        const bonusStreakCnt = sorted.filter(n => bp.twoStreakWithBonusSet.has(n)).length;
+        if (bonusStreakCnt >= 1) score -= 2;
+    }
+
     // 9. 역대 짝꿍수(Pair) 친화도 + 포아송 슬럼프 탈출 에너지 + 군집 회피 (최대 +12)
     let pairSum = 0;
     for (let i = 0; i < 6; i++) {
@@ -2286,12 +2311,15 @@ function generateNextRoundStrategy(historyList) {
     const missingSections = sectionCounts.filter(s => s.count === 0);
     const isAllColors = missingSections.length === 0;
 
-    // 최근 10회 기준 최신 당첨번호 중 가장 기세 좋은 이월 앵커 번호 + 역대 최강 단짝수 추출
+    // 최근 10회 기준 최신 당첨번호 중 가장 기세 좋은 이월 앵커 번호 (단, 이미 2회 연속 출현 중인 3연속 과열 후보는 우선 제외)
     const pairData = calculatePairMatrix(historyList);
+    const prev2NumsForAnchor = new Set(historyList[1]?.nums || []);
     const recent10 = historyList.slice(0, 10);
     const freq10 = Array(46).fill(0);
     recent10.forEach(h => (h.nums || []).forEach(n => { if (n >= 1 && n <= 45) freq10[n]++; }));
-    const anchorCandidates = [...latestWinNums].sort((a, b) => freq10[b] - freq10[a]);
+    const freshLatest = latestWinNums.filter(n => !prev2NumsForAnchor.has(n));
+    const anchorPool = freshLatest.length > 0 ? freshLatest : latestWinNums;
+    const anchorCandidates = [...anchorPool].sort((a, b) => freq10[b] - freq10[a]);
     const anchorNum = anchorCandidates[0] || latestWinNums[2];
     const bestPairObj = (pairData.topPairs[anchorNum] || []).find(p => p.num !== anchorNum) || { num: (anchorNum % 45) + 1, count: 1 };
     const bestPairNum = bestPairObj.num;
