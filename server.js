@@ -1,5 +1,6 @@
 const express = require('express');
 const cron = require('node-cron');
+const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 
@@ -26,6 +27,8 @@ if (process.env.DATABASE_URL) {
 
 // 인메모리 캐시 (DB 없을 때 또는 빠른 통계 계산을 위한 캐시)
 let memoryHistory = [];
+const ARCHIVE_FILE_PATH = path.join(__dirname, 'live_archive.json');
+const liveArchiveMap = new Map();
 
 // 모의번호(리허설 추첨번호) 아카이브 시드 데이터
 const MOCK_SEED_DATA = {
@@ -84,8 +87,27 @@ async function initDB() {
         await pool.query(`ALTER TABLE lotto_history ADD COLUMN IF NOT EXISTS mock_nums JSONB;`);
         await pool.query(`ALTER TABLE lotto_history ADD COLUMN IF NOT EXISTS mock_bonus INT;`);
 
+        // 📜 매주 LIVE 연구 성적표 영구 아카이브 테이블
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS live_research_archive (
+                target_round INT PRIMARY KEY,
+                payload JSONB NOT NULL,
+                updated_at TIMESTAMP DEFAULT NOW()
+            )
+        `);
+
         isDbConnected = true;
-        console.log("[DB] PostgreSQL 연결 및 테이블 준비 완료 (모의번호 컬럼 포함)");
+        console.log("[DB] PostgreSQL 연결 및 테이블 준비 완료 (모의번호 + LIVE 성적표 포함)");
+
+        // LIVE 성적표 DB 로드
+        const archRes = await pool.query('SELECT target_round, payload FROM live_research_archive ORDER BY target_round DESC');
+        if (archRes.rows.length > 0) {
+            archRes.rows.forEach(r => {
+                const obj = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload;
+                if (obj && obj.targetRound) liveArchiveMap.set(Number(obj.targetRound), obj);
+            });
+            console.log(`[DB] LIVE 연구 성적표 ${liveArchiveMap.size}개 회차 로드 완료`);
+        }
 
         // DB 기존 데이터 로드
         const res = await pool.query('SELECT round, nums, bonus, date, mock_nums, mock_bonus FROM lotto_history ORDER BY round DESC');
@@ -3041,6 +3063,7 @@ app.post('/api/lotto/batch', async (req, res) => {
 app.post('/api/lotto/sync', async (req, res) => {
     try {
         await syncRecentRounds();
+        await gradePendingArchives();
         checkLiveResearchRoundReset();
         res.json({ success: true, count: memoryHistory.length });
     } catch (e) {
@@ -3336,9 +3359,10 @@ function runLiveResearchBatch(batchSize = 75, isBoost = false) {
     liveResearchState.ticksCount++;
     liveResearchState.lastTickAt = getKstTimeStr();
 
-    if (newRecords > 0 && liveResearchState.hallOfFame.length > 0) {
+        if (newRecords > 0 && liveResearchState.hallOfFame.length > 0) {
         const top1 = liveResearchState.hallOfFame[0];
         pushLiveLog('record', `🏆 [신규 Top-5 경신!] ${top1.strategyName} [${top1.numbers.join(', ')}] (정합 ${top1.alignmentScore}점 · 진단 ${top1.diagScore}점 ${top1.diagGrade})`);
+        snapshotCurrentLiveTop5('Top-5 경신 자동 저장').catch(() => {});
     } else if (isBoost) {
         pushLiveLog('scan', `⚡ 터보 집중 연구 +${batchSize.toLocaleString()}개 완료 (누적 ${liveResearchState.totalScanned.toLocaleString()}조합 검증)`);
     } else if (liveResearchState.ticksCount % 3 === 0) {
@@ -3383,7 +3407,187 @@ function getLiveResearchSnapshot() {
         hallOfFame: liveResearchState.hallOfFame,
         topLiveNumbers: topLiveNumbers.slice(0, 10),
         backtestStats: formattedBacktest,
-        logs: liveResearchState.logs.slice(0, 25)
+        logs: liveResearchState.logs.slice(0, 25),
+        archive: getLiveArchiveResponse()
+    };
+}
+
+// ================= 📜 매주 LIVE 연구 성적표 (자동 스냅샷 & 추첨 후 자동 채점) =================
+function loadLocalArchiveFile() {
+    if (liveArchiveMap.size > 0) return;
+    try {
+        if (fs.existsSync(ARCHIVE_FILE_PATH)) {
+            const raw = fs.readFileSync(ARCHIVE_FILE_PATH, 'utf8');
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) {
+                arr.forEach(item => {
+                    if (item && item.targetRound) liveArchiveMap.set(Number(item.targetRound), item);
+                });
+                console.log(`[아카이브] 로컬 파일에서 LIVE 성적표 ${liveArchiveMap.size}개 회차 로드 완료`);
+            }
+        }
+    } catch (e) {
+        console.warn('[아카이브] 로컬 로드 건너뜀:', e.message);
+    }
+}
+
+async function persistArchiveEntry(entry) {
+    if (!entry || !entry.targetRound) return;
+    liveArchiveMap.set(Number(entry.targetRound), entry);
+
+    // 1. PostgreSQL 저장 (Railway DB 연결 시 영구 보존)
+    if (isDbConnected && pool) {
+        try {
+            await pool.query(
+                `INSERT INTO live_research_archive (target_round, payload, updated_at)
+                 VALUES ($1, $2, NOW())
+                 ON CONFLICT (target_round) DO UPDATE
+                 SET payload = EXCLUDED.payload, updated_at = NOW()`,
+                [Number(entry.targetRound), JSON.stringify(entry)]
+            );
+        } catch (e) {
+            console.error('[아카이브] DB 저장 오류:', e.message);
+        }
+    }
+
+    // 2. 로컬 JSON 파일 백업 저장
+    try {
+        const list = Array.from(liveArchiveMap.values()).sort((a, b) => b.targetRound - a.targetRound);
+        fs.writeFileSync(ARCHIVE_FILE_PATH, JSON.stringify(list, null, 2), 'utf8');
+    } catch (e) {
+        // 읽기 전용 컨테이너 환경 등은 조용히 무시
+    }
+}
+
+async function snapshotCurrentLiveTop5(reason = '자동 스냅샷', forceOverwrite = false) {
+    const targetRound = liveResearchState.targetRound;
+    if (!targetRound || !liveResearchState.hallOfFame || liveResearchState.hallOfFame.length === 0) return null;
+
+    const existing = liveArchiveMap.get(targetRound);
+    // 이미 추첨 채점 완료된 회차는 덮어쓰지 않음 (정직한 기록 보존)
+    if (existing && existing.status === 'graded') return existing;
+    if (existing && existing.locked && !forceOverwrite) return existing;
+
+    const nowKst = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false });
+    const entry = {
+        targetRound,
+        basedOnRound: liveResearchState.basedOnRound,
+        savedAt: nowKst,
+        reason,
+        locked: forceOverwrite ? true : (existing?.locked || false),
+        totalScanned: liveResearchState.totalScanned,
+        status: 'pending',
+        games: liveResearchState.hallOfFame.slice(0, 5).map((g, idx) => ({
+            rank: idx + 1,
+            strategyName: g.strategyName,
+            numbers: [...g.numbers],
+            alignmentScore: g.alignmentScore,
+            diagScore: g.diagScore,
+            diagGrade: g.diagGrade
+        })),
+        actualWin: null,
+        gradedGames: null,
+        bestMatchCount: 0,
+        totalPrize: 0
+    };
+
+    await persistArchiveEntry(entry);
+    return entry;
+}
+
+async function gradePendingArchives() {
+    let gradedNow = 0;
+    const prizeTable = { 1: 2000000000, 2: 55000000, 3: 1500000, 4: 50000, 5: 5000, 0: 0 };
+
+    for (const [roundNo, entry] of liveArchiveMap.entries()) {
+        if (entry.status === 'graded') continue;
+        const winItem = memoryHistory.find(h => h.round === roundNo && Array.isArray(h.nums) && h.nums.length === 6);
+        if (!winItem) continue;
+
+        const winSet = new Set(winItem.nums);
+        let bestMatch = 0;
+        let totalPrize = 0;
+
+        const gradedGames = (entry.games || []).map(g => {
+            const matchedNums = g.numbers.filter(n => winSet.has(n));
+            const matchCount = matchedNums.length;
+            const hasBonus = g.numbers.includes(winItem.bonus);
+            let rankNum = 0;
+            let rankLabel = '낙첨';
+            if (matchCount === 6) { rankNum = 1; rankLabel = '🥇 1등'; }
+            else if (matchCount === 5 && hasBonus) { rankNum = 2; rankLabel = '🥈 2등'; }
+            else if (matchCount === 5) { rankNum = 3; rankLabel = '🥉 3등'; }
+            else if (matchCount === 4) { rankNum = 4; rankLabel = '🎉 4등'; }
+            else if (matchCount === 3) { rankNum = 5; rankLabel = '🙂 5등'; }
+
+            const prize = rankNum === 1 && winItem.prize1 ? winItem.prize1 : prizeTable[rankNum];
+            if (matchCount > bestMatch) bestMatch = matchCount;
+            totalPrize += prize;
+
+            return {
+                ...g,
+                matchedNums,
+                matchCount,
+                hasBonus,
+                rankNum,
+                rankLabel,
+                prize
+            };
+        });
+
+        const updated = {
+            ...entry,
+            status: 'graded',
+            gradedAt: new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }),
+            actualWin: {
+                nums: winItem.nums,
+                bonus: winItem.bonus,
+                date: winItem.date || ''
+            },
+            gradedGames,
+            bestMatchCount: bestMatch,
+            totalPrize
+        };
+
+        await persistArchiveEntry(updated);
+        gradedNow++;
+        pushLiveLog('record', `📜 [성적표 자동 채점 완료!] 제${roundNo}회 LIVE Top-5 최고 ${bestMatch}개 일치 (총 당첨금 ${totalPrize.toLocaleString()}원)`);
+    }
+    if (gradedNow > 0) broadcastLiveResearch();
+    return gradedNow;
+}
+
+function getLiveArchiveResponse() {
+    const list = Array.from(liveArchiveMap.values()).sort((a, b) => b.targetRound - a.targetRound);
+    const rankCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    let gradedRounds = 0;
+    let pendingRounds = 0;
+    let bestMatchEver = 0;
+    let totalPrizeEver = 0;
+
+    list.forEach(item => {
+        if (item.status === 'graded') {
+            gradedRounds++;
+            if ((item.bestMatchCount || 0) > bestMatchEver) bestMatchEver = item.bestMatchCount;
+            totalPrizeEver += (item.totalPrize || 0);
+            (item.gradedGames || []).forEach(g => {
+                if (g.rankNum >= 1 && g.rankNum <= 5) rankCounts[g.rankNum]++;
+            });
+        } else {
+            pendingRounds++;
+        }
+    });
+
+    return {
+        summary: {
+            totalRecorded: list.length,
+            gradedRounds,
+            pendingRounds,
+            bestMatchEver,
+            totalPrizeEver,
+            rankCounts
+        },
+        records: list.slice(0, 20)
     };
 }
 
@@ -3401,8 +3605,11 @@ function broadcastLiveResearch() {
 
 function startLiveResearchLoop() {
     if (liveResearchTimer) clearInterval(liveResearchTimer);
-    // 기동 직후 즉시 300개 초기 탐색 워밍업으로 명예의 전당 채우기
+    loadLocalArchiveFile();
+    // 기동 직후 즉시 300개 초기 탐색 워밍업으로 명예의 전당 채우기 + 초기 스냅샷 등록 + 대기 회차 자동 채점
     runLiveResearchBatch(300, true);
+    gradePendingArchives().catch(() => {});
+    snapshotCurrentLiveTop5('초기 LIVE 자동 스냅샷').catch(() => {});
     // 옵션 A: 1분(60초) 에코 주기로 24시간 초경량 상시 자율 연구 (1회 180조합 + 백테스트 5회)
     liveResearchTimer = setInterval(() => {
         if (!liveResearchState.running) return;
@@ -3421,7 +3628,25 @@ function startLiveResearchLoop() {
 // ⚡ 9. 실시간 연구 스냅샷 조회 API
 app.get('/api/lotto/live-research', async (req, res) => {
     await ensureLatestRoundSynced();
+    await gradePendingArchives();
     res.json(getLiveResearchSnapshot());
+});
+
+// 📜 9-2. 매주 LIVE 연구 성적표 아카이브 조회 API
+app.get('/api/lotto/live-research/archive', async (req, res) => {
+    await ensureLatestRoundSynced();
+    await gradePendingArchives();
+    res.json(getLiveArchiveResponse());
+});
+
+// 📸 9-3. 현재 LIVE 명예의 전당 Top-5 수동 확정 스냅샷 저장 API
+app.post('/api/lotto/live-research/snapshot', async (req, res) => {
+    const saved = await snapshotCurrentLiveTop5('사용자 수동 확정 스냅샷', true);
+    if (saved) {
+        pushLiveLog('system', `📸 제${saved.targetRound}회 LIVE Top-5 성적표 스냅샷 확정 저장 완료! (추첨 후 자동 채점 예정)`);
+        broadcastLiveResearch();
+    }
+    res.json({ success: !!saved, saved, archive: getLiveArchiveResponse() });
 });
 
 // ⚡ 10. 실시간 연구 SSE(Server-Sent Events) 스트리밍 엔드포인트
@@ -3455,25 +3680,31 @@ app.post('/api/lotto/live-research/toggle', (req, res) => {
     res.json({ running: liveResearchState.running });
 });
 
-// 매주 토요일 추첨 직후(20:45, 21:00, 21:15, 21:45, 22:30) 및 일요일 00:10 자동 최신화 크론
+// 매주 토요일 추첨 직전(20:20) 최종 확정 스냅샷 자동 잠금 크론
+cron.schedule('20 20 * * 6', () => {
+    console.log("[크론 실행] 토요일 20:20 추첨 직전 LIVE Top-5 최종 스냅샷 확정 저장");
+    snapshotCurrentLiveTop5('토요일 추첨 직전(20:20) 자동 확정', true);
+}, { timezone: "Asia/Seoul" });
+
+// 매주 토요일 추첨 직후(20:45, 21:00, 21:15, 21:45, 22:30) 및 일요일 00:10 자동 최신화 + 성적표 자동 채점 크론
 cron.schedule('45 20 * * 6', () => {
-    console.log("[크론 실행] 토요일 20:45 로또 추첨 결과 실시간 확인");
-    syncRecentRounds().then(() => checkLiveResearchRoundReset());
+    console.log("[크론 실행] 토요일 20:45 로또 추첨 결과 실시간 확인 및 성적표 자동 채점");
+    syncRecentRounds().then(async () => { await gradePendingArchives(); checkLiveResearchRoundReset(); });
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('0,15,45 21 * * 6', () => {
-    console.log("[크론 실행] 토요일 21시대 로또 추첨 결과 재확인 및 공략집 갱신");
-    syncRecentRounds().then(() => checkLiveResearchRoundReset());
+    console.log("[크론 실행] 토요일 21시대 로또 추첨 결과 재확인 및 성적표 자동 채점");
+    syncRecentRounds().then(async () => { await gradePendingArchives(); checkLiveResearchRoundReset(); });
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('30 22 * * 6', () => {
-    console.log("[크론 실행] 토요일 22:30 로또 추첨 결과 최종 동기화");
-    syncRecentRounds().then(() => checkLiveResearchRoundReset());
+    console.log("[크론 실행] 토요일 22:30 로또 추첨 결과 최종 동기화 및 성적표 채점");
+    syncRecentRounds().then(async () => { await gradePendingArchives(); checkLiveResearchRoundReset(); });
 }, { timezone: "Asia/Seoul" });
 
 cron.schedule('10 0 * * 0', () => {
-    console.log("[크론 실행] 일요일 00:10 최신 회차 백업 동기화");
-    syncRecentRounds().then(() => checkLiveResearchRoundReset());
+    console.log("[크론 실행] 일요일 00:10 최신 회차 백업 동기화 및 성적표 채점");
+    syncRecentRounds().then(async () => { await gradePendingArchives(); checkLiveResearchRoundReset(); });
 }, { timezone: "Asia/Seoul" });
 
 app.listen(PORT, '0.0.0.0', async () => {

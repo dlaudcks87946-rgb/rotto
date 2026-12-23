@@ -1508,10 +1508,48 @@ body.dark-mode .quick-note-item {
         <div class="panel-title" id="liveHofTitle" style="font-size:1rem;color:var(--accent-gold)">
           🏆 실시간 명예의 전당 — 현 시점 최정예 TOP 5 조합 (자동 경신)
         </div>
+        <button class="btn-secondary" id="btnSaveSnapshot" onclick="saveManualLiveSnapshot()">📸 현재 Top-5 스냅샷 확정</button>
       </div>
       <div id="liveHofList" style="margin-bottom:18px"></div>
 
-      <!-- 📊 과거 50회 전략별 실시간 백테스트 랭킹 -->
+      <!-- 📜 매주 LIVE 연구 성적표 (자동 스냅샷 & 추첨 후 자동 채점) -->
+      <div style="border-top:2px dashed var(--card-border);padding-top:16px;margin-bottom:18px">
+        <div class="panel-header" style="margin-bottom:10px">
+          <div class="panel-title" style="font-size:1rem;color:var(--accent-pink)">
+            📜 매주 LIVE 연구 성적표 (자동 스냅샷 & 추첨 후 자동 채점)
+          </div>
+          <span style="font-size:0.74rem;color:var(--text-muted)">매주 토요일 20:20 자동 확정 → 추첨 직후 자동 채점</span>
+        </div>
+
+        <!-- 성적표 누적 요약 바 -->
+        <div class="stats-grid" id="liveArchiveSummaryGrid" style="margin-bottom:12px">
+          <div class="stat-card">
+            <div class="stat-label">📋 기록된 회차</div>
+            <div class="stat-value" id="archTotalRounds">0회</div>
+            <div class="stat-sub" id="archStatusSub">채점 완료 0 · 대기 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">🎯 역대 최고 일치</div>
+            <div class="stat-value" id="archBestMatch" style="color:var(--accent-gold)">대기 중</div>
+            <div class="stat-sub">LIVE Top-5 실제 적중 최고 기록</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">🏅 누적 당첨(5등+)</div>
+            <div class="stat-value" id="archWinCount" style="color:#52b788">0회</div>
+            <div class="stat-sub" id="archRankBreakdown">1~3등 0 · 4등 0 · 5등 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">💰 누적 추정 당첨금</div>
+            <div class="stat-value" id="archTotalPrize" style="color:#ff5d8f">0원</div>
+            <div class="stat-sub">실제 추첨 결과 자동 정산</div>
+          </div>
+        </div>
+
+        <!-- 회차별 스냅샷 & 채점 카드 리스트 -->
+        <div id="liveArchiveList"></div>
+      </div>
+
+      <!-- 📊 최근 2년 전략별 실시간 백테스트 랭킹 -->
       <div class="panel-header" style="margin-top:16px;margin-bottom:8px">
         <div class="panel-title" style="font-size:0.95rem;color:var(--accent-cyan)">
           📊 6대 핵심 전략 실시간 롤링 백테스트 성적표
@@ -3058,6 +3096,108 @@ function renderLiveResearch(data) {
       const cls = l.type === 'record' ? 'live-log-record' : l.type === 'backtest' ? 'live-log-backtest' : l.type === 'system' ? 'live-log-system' : '';
       return `<div class="live-log-row"><span class="live-log-time">[${l.time}]</span><span class="${cls}">${l.msg}</span></div>`;
     }).join('');
+  }
+
+  // 📜 매주 LIVE 연구 성적표 렌더링
+  if (data.archive) {
+    renderLiveArchive(data.archive);
+  }
+}
+
+function renderLiveArchive(archive) {
+  if (!archive) return;
+  const s = archive.summary || {};
+  const rc = s.rankCounts || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const totalWins = (rc[1] || 0) + (rc[2] || 0) + (rc[3] || 0) + (rc[4] || 0) + (rc[5] || 0);
+
+  if ($('archTotalRounds')) $('archTotalRounds').textContent = `${s.totalRecorded || 0}회`;
+  if ($('archStatusSub')) $('archStatusSub').textContent = `채점 완료 ${s.gradedRounds || 0} · 추첨 대기 ${s.pendingRounds || 0}`;
+  if ($('archBestMatch')) $('archBestMatch').textContent = s.gradedRounds > 0 ? `${s.bestMatchEver || 0}개 일치` : '추첨 대기';
+  if ($('archWinCount')) $('archWinCount').textContent = `${totalWins}회`;
+  if ($('archRankBreakdown')) $('archRankBreakdown').textContent = `1~3등 ${(rc[1]||0)+(rc[2]||0)+(rc[3]||0)} · 4등 ${rc[4]||0} · 5등 ${rc[5]||0}`;
+  if ($('archTotalPrize')) $('archTotalPrize').textContent = `${(s.totalPrizeEver || 0).toLocaleString()}원`;
+
+  const listEl = $('liveArchiveList');
+  if (!listEl) return;
+  const records = archive.records || [];
+  if (records.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;padding:14px;color:var(--text-muted);font-size:0.82rem">아직 저장된 주간 스냅샷이 없습니다.</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  records.forEach(rec => {
+    const isGraded = rec.status === 'graded';
+    const card = document.createElement('div');
+    card.className = 'game-card';
+    card.style.marginBottom = '10px';
+
+    const statusBadge = isGraded
+      ? `<span style="background:#52b788;color:#fff;padding:3px 9px;border-radius:10px;font-size:0.72rem;font-weight:800">✅ 채점 완료 · 최고 ${rec.bestMatchCount}개 일치 (${(rec.totalPrize || 0).toLocaleString()}원)</span>`
+      : `<span style="background:#ff9f1c;color:#fff;padding:3px 9px;border-radius:10px;font-size:0.72rem;font-weight:800">⏳ 추첨 대기 중 ${rec.locked ? '(확정 잠금됨)' : '(자동 갱신 중)'}</span>`;
+
+    let actualWinHtml = '';
+    if (isGraded && rec.actualWin) {
+      actualWinHtml = `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,93,143,0.08);border:1px solid var(--card-border)">
+          <span style="font-size:0.76rem;font-weight:800;color:var(--accent-pink)">🎯 제${rec.targetRound}회 실제 당첨:</span>
+          ${rec.actualWin.nums.map(n => `<span class="small-ball ${ballColor(n)}" style="width:24px;height:24px;font-size:0.75rem">${n}</span>`).join('')}
+          <span style="font-weight:800;color:var(--text-muted)">+</span>
+          <span class="small-ball ${ballColor(rec.actualWin.bonus)}" style="width:24px;height:24px;font-size:0.75rem">${rec.actualWin.bonus}</span>
+        </div>
+      `;
+    }
+
+    const rowsSource = isGraded ? (rec.gradedGames || []) : (rec.games || []);
+    const gamesRowsHtml = rowsSource.map(g => {
+      const matchedSet = new Set(g.matchedNums || []);
+      const balls = g.numbers.map(n => {
+        const hit = isGraded && matchedSet.has(n);
+        return `<span class="small-ball ${ballColor(n)} ${hit ? 'ball-matched' : ''}" style="width:25px;height:25px;font-size:0.76rem;${isGraded && !hit ? 'opacity:0.45;' : ''}">${n}</span>`;
+      }).join(' ');
+      const resultTag = isGraded
+        ? `<span style="font-size:0.75rem;font-weight:800;color:${g.rankNum > 0 ? '#ff5d8f' : 'var(--text-muted)'}">${g.matchCount}개${g.hasBonus ? '+보너스' : ''} · ${g.rankLabel}</span>`
+        : `<span style="font-size:0.72rem;color:var(--text-muted)">정합 ${g.alignmentScore}점 · 진단 ${g.diagScore}점</span>`;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed var(--card-border)">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:0.74rem;font-weight:800;color:var(--accent-gold);min-width:34px">#${g.rank}위</span>
+            <span style="display:inline-flex;gap:4px">${balls}</span>
+          </div>
+          ${resultTag}
+        </div>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="game-header" style="margin-bottom:6px">
+        <div class="game-title">
+          <span style="font-weight:800;color:var(--text-main)">제${rec.targetRound}회 LIVE Top-5 성적표</span>
+          ${statusBadge}
+          <span style="font-size:0.72rem;color:var(--text-muted)">💾 ${rec.savedAt} · ${(rec.totalScanned || 0).toLocaleString()}조합 심사</span>
+        </div>
+      </div>
+      ${actualWinHtml}
+      <div>${gamesRowsHtml}</div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+async function saveManualLiveSnapshot() {
+  const btn = $('btnSaveSnapshot');
+  if (btn) { btn.disabled = true; btn.textContent = '💾 저장 중...'; }
+  try {
+    const res = await fetch('/api/lotto/live-research/snapshot', { method: 'POST' });
+    const data = await res.json();
+    if (data.archive) renderLiveArchive(data.archive);
+    if (data.saved) {
+      alert(`제${data.saved.targetRound}회 LIVE Top-5 성적표 스냅샷이 확정 저장되었습니다!\n토요일 추첨 결과가 나오면 자동으로 채점됩니다.`);
+    }
+  } catch (e) {
+    alert('스냅샷 저장 오류: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📸 현재 Top-5 스냅샷 확정'; }
   }
 }
 
